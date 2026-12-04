@@ -630,7 +630,7 @@ function createPlatformApi({ root, sendJson, readJsonBody, enforceTextSafety, en
       : /^(?:sk|rk)_test_/.test(secretKey);
     const apiVersion = cleanText(process.env.STRIPE_API_VERSION, 80);
     const versionValid = !apiVersion || /^\d{4}-\d{2}-\d{2}\.[a-z]+$/.test(apiVersion);
-    return { secretKey, webhookSecret, liveExpected, apiVersion, ready: keyMatchesMode && webhookSecret.startsWith("whsec_") && versionValid };
+    return { secretKey, webhookSecret, liveExpected, apiVersion, ready: (process.env.NODE_ENV !== "production" || liveExpected) && keyMatchesMode && webhookSecret.startsWith("whsec_") && versionValid };
   }
 
   function ensureStripeCollections(database) {

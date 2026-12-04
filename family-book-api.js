@@ -217,6 +217,17 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
           sendJson(response, 400, { error: "Choose the digital edition, softcover, or premium hardcover.", paid: false });
           return true;
         }
+        if (!pricing.offers.find((item) => item.id === offer.id)?.checkoutReady) {
+          sendJson(response, 503, {
+            code: "STRIPE_NOT_CONFIGURED",
+            error: pricing.noticeEn,
+            errorZh: pricing.noticeZh,
+            checkoutConfigured: false,
+            paid: false,
+            prices: pricing.offers
+          });
+          return true;
+        }
         const order = books.createOrder({
           offerId: offer.id,
           shareToken: body.shareToken,
@@ -225,18 +236,6 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
           adultConfirmed: body.adultConfirmed,
           locale: body.locale
         });
-        if (!pricing.checkoutConfigured) {
-          sendJson(response, 503, {
-            code: "STRIPE_NOT_CONFIGURED",
-            error: pricing.noticeEn,
-            errorZh: pricing.noticeZh,
-            checkoutConfigured: false,
-            paid: false,
-            order: { ...order, grantToken: "", status: "unavailable" },
-            prices: pricing.offers
-          });
-          return true;
-        }
         const session = await createFamilyCheckoutSession({
           order,
           offer,

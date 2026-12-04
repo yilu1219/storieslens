@@ -31,6 +31,7 @@ function familyCheckoutStatus(env = process.env) {
   const secretKey = String(env.STRIPE_SECRET_KEY || "").trim();
   const keyMode = secretKey.match(/^(?:sk|rk)_(test|live)_/)?.[1] || "";
   const liveExpected = env.STRIPE_LIVE_MODE === "true";
+  const productionTestMode = env.NODE_ENV === "production" && keyMode === "test";
   const origin = publicOrigin(env.PUBLIC_BASE_URL, env);
   const offers = listFamilyBookOffers().map((offer) => {
     const full = getFamilyBookOffer(offer.id);
@@ -38,6 +39,7 @@ function familyCheckoutStatus(env = process.env) {
     let checkoutReady = Boolean(keyMode) && Boolean(origin) && (keyMode === "test" || Boolean(priceId));
     if (liveExpected && keyMode !== "live") checkoutReady = false;
     if (!liveExpected && keyMode === "live") checkoutReady = false;
+    if (productionTestMode) checkoutReady = false;
     return {
       ...offer,
       checkoutReady,
@@ -50,12 +52,16 @@ function familyCheckoutStatus(env = process.env) {
     liveMode: liveExpected,
     hasPublicOrigin: Boolean(origin),
     offers,
-    noticeZh: configured
-      ? "付款由 Stripe 托管结账完成。成功页本身不会解锁下载或印刷订单，必须等服务器确认付款。"
-      : "预览和短片仍然免费。电子版 ¥19.9（约 $2.99）。印刷请先选择：软壳 ¥129（约 $17.99），精美硬壳 ¥199（约 $27.99）。需要服务器确认付款后才能完成。当前还没有接通可用的收款，因此不会把订单标记为已支付，也不会假装已经下单成功。",
-    noticeEn: configured
-      ? "Payment uses Stripe hosted checkout. A success page alone will not unlock a download or print order; the server must confirm the payment."
-      : "Preview and the short film stay free. The digital edition is ¥19.9 (about $2.99). Printed books are a choice: softcover ¥129 (about $17.99) or premium hardcover ¥199 (about $27.99). Each requires a confirmed payment. Checkout is not connected yet, so an order will not be marked paid and we will not pretend it succeeded."
+    noticeZh: productionTestMode
+      ? "当前收款仍是 Stripe 测试模式，不能真实付款。带水印电子书预览仍可免费使用；正式版和印刷版购买暂未开放。"
+      : configured
+        ? "付款由 Stripe 托管结账完成。成功页本身不会解锁下载或印刷订单，必须等服务器确认付款。"
+        : "预览和短片仍然免费。电子版 ¥19.9（约 $2.99）。印刷请先选择：软壳 ¥129（约 $17.99），精美硬壳 ¥199（约 $27.99）。需要服务器确认付款后才能完成。当前还没有接通可用的收款，因此不会把订单标记为已支付，也不会假装已经下单成功。",
+    noticeEn: productionTestMode
+      ? "Checkout is still in Stripe test mode and cannot take real payments. The watermarked ebook preview remains free; official digital and print purchases are not open yet."
+      : configured
+        ? "Payment uses Stripe hosted checkout. A success page alone will not unlock a download or print order; the server must confirm the payment."
+        : "Preview and the short film stay free. The digital edition is ¥19.9 (about $2.99). Printed books are a choice: softcover ¥129 (about $17.99) or premium hardcover ¥199 (about $27.99). Each requires a confirmed payment. Checkout is not connected yet, so an order will not be marked paid and we will not pretend it succeeded."
   };
 }
 

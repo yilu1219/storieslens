@@ -247,6 +247,16 @@ test("checkout stays unconfigured without keys or invented live price IDs, and a
   assert.match(empty.noticeEn, /\$2\.99/);
   assert.match(empty.noticeEn, /hardcover/i);
 
+  const productionTest = familyCheckoutStatus({
+    NODE_ENV: "production",
+    STRIPE_SECRET_KEY: "sk_test_placeholderkey",
+    STRIPE_LIVE_MODE: "false",
+    PUBLIC_BASE_URL: "https://www.storieslens.com"
+  });
+  assert.equal(productionTest.checkoutConfigured, false);
+  assert.equal(productionTest.offers.every((offer) => offer.checkoutReady === false), true);
+  assert.match(productionTest.noticeZh, /测试模式/);
+
   const liveMissingPrices = familyCheckoutStatus({
     STRIPE_SECRET_KEY: "sk_live_placeholderkey",
     STRIPE_LIVE_MODE: "true",
