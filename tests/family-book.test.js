@@ -16,7 +16,7 @@ const {
   yuMentorReviewRequest,
   yuReviewOutcome
 } = require("../family-book-review");
-const { familyCheckoutStatus, entitlementFromQuery, priceIdForOffer, createFamilyCheckoutSession } = require("../family-book-payments");
+const { familyCheckoutStatus, entitlementFromQuery, priceIdForOffer, createFamilyCheckoutSession, familyPaymentMatchesOrder } = require("../family-book-payments");
 const { createFamilyBookStore } = require("../family-book-store");
 const { createFamilyBookApi } = require("../family-book-api");
 const { BLEED_WIDTH_MM, BLEED_HEIGHT_MM, A5_WIDTH_MM, A5_HEIGHT_MM, isPrintReadyPageSize, readPdfPageSize } = require("../parent-book-pdf");
@@ -572,6 +572,18 @@ test("print checkout offers softcover and hardcover with manual-batch address fi
       throw new Error("live hardcover must not call Stripe without a price id");
     }
   }), (error) => error.statusCode === 503);
+});
+
+test("family payment must match its order, amount, currency and mode", () => {
+  const order = { id: "order-1", offerId: "family-digital" };
+  const session = { id: "cs_live_abc", paid: true, orderId: order.id, offerId: order.offerId,
+    amountTotal: 1990, currency: "cny", liveMode: true };
+  const env = { STRIPE_LIVE_MODE: "true" };
+  assert.equal(familyPaymentMatchesOrder(session, order, env), true);
+  for (const change of [
+    { paid: false }, { orderId: "other" }, { offerId: "family-print-softcover" },
+    { amountTotal: 299 }, { currency: "usd" }, { liveMode: false }
+  ]) assert.equal(familyPaymentMatchesOrder({ ...session, ...change }, order, env), false);
 });
 
 test("official PDF email is sent only after a confirmed digital entitlement", async () => {

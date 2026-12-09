@@ -1,6 +1,6 @@
 const { buildParentBookPdf } = require("./parent-book-pdf");
 const { createFamilyBookStore } = require("./family-book-store");
-const { familyCheckoutStatus, entitlementFromQuery, createFamilyCheckoutSession, retrieveStripeCheckoutSession } = require("./family-book-payments");
+const { familyCheckoutStatus, entitlementFromQuery, createFamilyCheckoutSession, retrieveStripeCheckoutSession, familyPaymentMatchesOrder } = require("./family-book-payments");
 const { getFamilyBookOffer } = require("./family-book-catalog");
 const { inspectParentBookRequest } = require("./parent-book-safety");
 const { mailConfigured, sendPaidBookPdf } = require("./family-book-mail");
@@ -263,7 +263,8 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
       if (!entitlement.paid && sessionId) {
         try {
           const session = await retrieveStripeCheckoutSession({ sessionId });
-          if (session.paid && session.orderId) {
+          const matchedOrder = session.orderId ? books.getEntitlement({ orderId: session.orderId, sessionId: session.id }).order : null;
+          if (familyPaymentMatchesOrder(session, matchedOrder)) {
             books.attachStripeSession(session.orderId, session.id);
             entitlement = books.markOrderPaid(session.orderId, { sessionId: session.id }) 
               ? books.getEntitlement({ orderId: session.orderId })

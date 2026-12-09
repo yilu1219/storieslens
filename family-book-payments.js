@@ -180,15 +180,29 @@ async function retrieveStripeCheckoutSession({ env = process.env, sessionId, fet
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw Object.assign(new Error("The checkout session could not be verified."), { statusCode: 502, code: "STRIPE_SESSION_LOOKUP_FAILED" });
-  const paid = payload.payment_status === "paid" && (payload.status === "complete" || payload.status === "complete".toString());
+  const paid = payload.payment_status === "paid" && payload.status === "complete";
   return {
     id: payload.id,
     paid: Boolean(paid),
     paymentStatus: payload.payment_status || "",
     status: payload.status || "",
-    orderId: String(payload.metadata?.order_id || payload.client_reference_id || "")
+    orderId: String(payload.metadata?.order_id || payload.client_reference_id || ""),
+    offerId: String(payload.metadata?.offer_id || ""),
+    amountTotal: Number(payload.amount_total),
+    currency: String(payload.currency || "").toLowerCase(),
+    liveMode: payload.livemode === true
   };
+}
+
+function familyPaymentMatchesOrder(session, order, env = process.env) {
+  const offer = getFamilyBookOffer(order?.offerId);
+  return Boolean(session?.paid && offer && session.id && session.orderId === order.id
+    && session.offerId === offer.id
+    && session.amountTotal === offer.amountMinorCny
+    && session.currency === "cny"
+    && session.liveMode === (env.STRIPE_LIVE_MODE === "true"));
 }
 
 module.exports.createFamilyCheckoutSession = createFamilyCheckoutSession;
 module.exports.retrieveStripeCheckoutSession = retrieveStripeCheckoutSession;
+module.exports.familyPaymentMatchesOrder = familyPaymentMatchesOrder;
