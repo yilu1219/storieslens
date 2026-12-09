@@ -142,6 +142,7 @@ async function createFamilyCheckoutSession({ env = process.env, order, offer, su
   form.set("metadata[cover]", offer.cover || "");
   form.set("metadata[family_book]", "1");
   form.set("payment_intent_data[metadata][order_id]", order.id);
+  form.set("payment_intent_data[metadata][family_book]", "1");
   const apiVersion = String(env.STRIPE_API_VERSION || "").trim();
   const response = await fetchImpl(`${stripeApiBase(env)}/v1/checkout/sessions`, {
     method: "POST",
@@ -191,6 +192,7 @@ async function retrieveStripeCheckoutSession({ env = process.env, sessionId, fet
     status: payload.status || "",
     orderId: String(payload.metadata?.order_id || payload.client_reference_id || ""),
     offerId: String(payload.metadata?.offer_id || ""),
+    paymentIntentId: stripeObjectId(typeof payload.payment_intent === "string" ? payload.payment_intent : payload.payment_intent?.id, "pi"),
     amountTotal: Number(payload.amount_total),
     currency: String(payload.currency || "").toLowerCase(),
     liveMode: payload.livemode === true

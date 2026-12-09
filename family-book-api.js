@@ -266,7 +266,7 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
           const matchedOrder = session.orderId ? books.getEntitlement({ orderId: session.orderId, sessionId: session.id }).order : null;
           if (familyPaymentMatchesOrder(session, matchedOrder)) {
             books.attachStripeSession(session.orderId, session.id);
-            entitlement = books.markOrderPaid(session.orderId, { sessionId: session.id }) 
+            entitlement = books.markOrderPaid(session.orderId, { sessionId: session.id, paymentIntentId: session.paymentIntentId })
               ? books.getEntitlement({ orderId: session.orderId })
               : entitlement;
           }

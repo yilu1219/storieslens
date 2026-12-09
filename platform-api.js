@@ -8,6 +8,8 @@ const { assertLaunchReady, evaluateLaunchReadiness } = require("./launch-readine
 const { createRequestRateLimiter } = require("./request-rate-limit");
 const { createGrowthReport, REPORT_VERSION } = require("./book-recommendations");
 const { STRIPE_OFFERS, createCheckoutSession, priceIdForOffer, verifyWebhookSignature } = require("./stripe-payments");
+const { createFamilyBookStore } = require("./family-book-store");
+const { recordVerifiedFamilyStripeEvent } = require("./family-book-stripe-events");
 const {
   ensureCreditCollections,
   publicPackageCatalog,
@@ -463,6 +465,7 @@ function normalizeProject(input, existing = {}) {
 
 function createPlatformApi({ root, sendJson, readJsonBody, enforceTextSafety, enforceImageSafety, reviewArtworkSafety }) {
   const store = createStore(root);
+  const familyBooks = createFamilyBookStore();
   const mediaStorage = createRegionalObjectStorage({ mediaDirectory: store.mediaDirectory });
   const rateLimiter = createRequestRateLimiter();
   if (process.env.NODE_ENV === "production" && process.env.MEDIA_REQUIRED_REGIONS) {
@@ -858,7 +861,9 @@ function createPlatformApi({ root, sendJson, readJsonBody, enforceTextSafety, en
         const event = JSON.parse(rawBody);
         if (!/^evt_/.test(String(event.id || "")) || !event.type || !event.data?.object) throw Object.assign(new Error("Stripe event is malformed."), { statusCode: 400, code: "STRIPE_EVENT_INVALID" });
         let result = { ignored: true };
-        if (["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type)) {
+        if (["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type) && event.data.object?.metadata?.family_book === "1") {
+          result = recordVerifiedFamilyStripeEvent(event, { books: familyBooks });
+        } else if (["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type)) {
           result = store.mutate((database) => fulfillStripeSession(database, event, event.data.object));
         } else if (["checkout.session.expired", "checkout.session.async_payment_failed"].includes(event.type)) {
           result = store.mutate((database) => {
@@ -871,6 +876,7 @@ function createPlatformApi({ root, sendJson, readJsonBody, enforceTextSafety, en
             return { order };
           });
         } else if (event.type === "charge.refunded") {
+          recordVerifiedFamilyStripeEvent(event, { books: familyBooks });
           result = store.mutate((database) => recordStripeRefund(database, event, event.data.object));
         } else if (["charge.dispute.created", "charge.dispute.funds_withdrawn", "charge.dispute.closed", "charge.dispute.funds_reinstated"].includes(event.type)) {
           result = store.mutate((database) => recordStripeDispute(database, event, event.data.object));

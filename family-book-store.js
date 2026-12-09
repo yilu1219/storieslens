@@ -11,7 +11,7 @@ const SHARE_TTL_MS = 60 * 24 * 60 * 60 * 1000;
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function defaultRoot() {
-  return path.join(__dirname, ".data", "family-books");
+  return path.join(process.env.PLATFORM_DATA_DIR ? path.resolve(process.env.PLATFORM_DATA_DIR) : path.join(__dirname, ".data"), "family-books");
 }
 
 function createFamilyBookStore({ root } = {}) {
@@ -330,16 +330,32 @@ function createFamilyBookStore({ root } = {}) {
     return publicOrder(saveOrder(order));
   }
 
-  function markOrderPaid(orderId, { sessionId, grantToken } = {}) {
+  function markOrderPaid(orderId, { sessionId, grantToken, paymentIntentId } = {}) {
     const order = loadOrder(orderId);
     if (!order) return null;
+    if (order.status === "refunded") return null;
     if (grantToken && grantToken !== order.grantToken) return null;
     if (sessionId && order.stripeSessionId && order.stripeSessionId !== sessionId) return null;
     order.paid = true;
     order.status = "paid";
-    order.paidAt = new Date().toISOString();
+    order.paidAt ||= new Date().toISOString();
     if (sessionId) order.stripeSessionId = sessionId;
+    if (paymentIntentId) order.stripePaymentIntentId = stripeObjectId(paymentIntentId, "pi");
     return publicOrder(saveOrder(order));
+  }
+
+  function markOrderRefunded(paymentIntentId) {
+    const id = stripeObjectId(paymentIntentId, "pi");
+    if (!id) return null;
+    const index = readIndex();
+    for (const orderId of Object.keys(index.orders || {})) {
+      const order = loadOrder(orderId);
+      if (order?.stripePaymentIntentId !== id) continue;
+      order.paid = false;
+      order.status = "refunded";
+      return publicOrder(saveOrder(order));
+    }
+    return null;
   }
 
   function getEntitlement({ orderId, grantToken, sessionId }) {
@@ -401,6 +417,7 @@ function createFamilyBookStore({ root } = {}) {
     loadOrder,
     markDeliveryEmailSent,
     markOrderPaid,
+    markOrderRefunded,
     paidOrderForDownload,
     publicOrder,
     saveDeliveryEmail,
