@@ -66,6 +66,9 @@ label.field textarea {
   font-size: 13px;
   line-height: 1.55;
 }
+.checkout-legal { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; }
+.checkout-legal a { color: var(--leaf-deep); text-underline-offset: 3px; }
+.checkout-legal a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .pay-unlocked {
   margin-top: 12px;
   padding: 12px 14px;

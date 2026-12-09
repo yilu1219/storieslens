@@ -25,7 +25,7 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="192x192" href="assets/app-icon-192.png" />
     <link rel="stylesheet" href="parent-book.css?v=20261113-ai-film" />
-    <link rel="stylesheet" href="family-book-ui.css?v=20261110-3" />
+    <link rel="stylesheet" href="family-book-ui.css?v=20261209-payment-links" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to book maker</a>
@@ -316,6 +316,12 @@
           <button class="primary" type="button" data-buy-print data-i18n="buy-print" style="margin-top:12px;width:100%">申请印刷并支付</button>
         </div>
         <p class="pay-unavailable" data-pay-note></p>
+        <nav class="checkout-legal" aria-label="Purchase information">
+          <a href="terms-of-use.html">Terms · 条款</a>
+          <a href="privacy-policy.html">Privacy · 隐私</a>
+          <a href="refund-policy.html">Refunds · 退款</a>
+          <a href="mailto:support@storieslens.com">Contact · 联系</a>
+        </nav>
         <p class="pay-unlocked" data-pay-unlocked hidden></p>
         <div class="checkout-form" data-delivery-box hidden>
           <label class="field"><span data-i18n="delivery-email">接收正式 PDF 的邮箱</span><input type="email" data-delivery-email autocomplete="email" maxlength="120" required /></label>
