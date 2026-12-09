@@ -532,7 +532,7 @@ test("print checkout offers softcover and hardcover with manual-batch address fi
     successPath: "/photos-to-ebook",
     fetchImpl: async (_url, options) => {
       calls.push(options.body);
-      return { ok: true, json: async () => ({ id: "cs_test_hardcover", url: "https://checkout.stripe.com/c/pay/cs_test_hardcover" }) };
+      return { ok: true, json: async () => ({ id: "cs_test_hardcover", url: "https://checkout.stripe.com/c/pay/cs_test_hardcover", amount_total: 19900, currency: "cny", livemode: false }) };
     }
   });
   assert.match(session.url, /^https:\/\/checkout\.stripe\.com\//);
@@ -554,10 +554,16 @@ test("print checkout offers softcover and hardcover with manual-batch address fi
     offer: getFamilyBookOffer("family-print-softcover"),
     fetchImpl: async (_url, options) => {
       softCalls.push(options.body);
-      return { ok: true, json: async () => ({ id: "cs_live_softcover", url: "https://checkout.stripe.com/c/pay/cs_live_softcover" }) };
+      return { ok: true, json: async () => ({ id: "cs_live_softcover", url: "https://checkout.stripe.com/c/pay/cs_live_softcover", amount_total: 12900, currency: "cny", livemode: true }) };
     }
   });
   assert.match(decodeURIComponent(softCalls[0]), /line_items\[0\]\[price\]=price_live_softlegacy/);
+  await assert.rejects(() => createFamilyCheckoutSession({
+    env: { STRIPE_SECRET_KEY: "sk_live_abc123", STRIPE_LIVE_MODE: "true", PUBLIC_BASE_URL: "https://www.storieslens.com", STRIPE_PRICE_FAMILY_PRINT: "price_live_softlegacy", NODE_ENV: "test" },
+    order: { id: "wrong-price", contactEmail: "parent@example.com" },
+    offer: getFamilyBookOffer("family-print-softcover"),
+    fetchImpl: async () => ({ ok: true, json: async () => ({ id: "cs_live_wrong", url: "https://checkout.stripe.com/c/pay/cs_live_wrong", amount_total: 19900, currency: "cny", livemode: true }) })
+  }), (error) => error.code === "STRIPE_PRICE_MISMATCH");
   await assert.rejects(() => createFamilyCheckoutSession({
     env: {
       STRIPE_SECRET_KEY: "sk_live_abc123",

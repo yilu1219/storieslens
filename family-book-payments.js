@@ -157,6 +157,9 @@ async function createFamilyCheckoutSession({ env = process.env, order, offer, su
   if (!response.ok) {
     throw Object.assign(new Error(payload?.error?.message || "Stripe could not create this checkout."), { statusCode: response.status >= 500 ? 502 : 422, code: "STRIPE_CHECKOUT_FAILED" });
   }
+  if (Number(payload.amount_total) !== offer.amountMinorCny || String(payload.currency || "").toLowerCase() !== "cny" || payload.livemode !== (keyMode === "live")) {
+    throw Object.assign(new Error("Stripe checkout price or mode does not match this book offer."), { statusCode: 503, code: "STRIPE_PRICE_MISMATCH" });
+  }
   const checkoutUrl = new URL(String(payload.url || ""));
   if (checkoutUrl.protocol !== "https:" || checkoutUrl.hostname !== "checkout.stripe.com" || !new RegExp(`^cs_${keyMode}_`).test(String(payload.id || ""))) {
     throw Object.assign(new Error("Stripe returned an invalid checkout session."), { statusCode: 502, code: "STRIPE_INVALID_SESSION" });
