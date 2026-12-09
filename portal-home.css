@@ -80,6 +80,9 @@ button, textarea { color: inherit; font: inherit; }
 .magic-copy h1 { max-width: 680px; margin: 15px 0 25px; font-size: clamp(56px, 6.2vw, 86px); line-height: .9; letter-spacing: -.058em; }
 .magic-copy h1 em { color: var(--leaf); font-weight: inherit; }
 .magic-lede { max-width: 620px; margin: 0; color: #454b47; font-size: clamp(21px, 2.1vw, 29px); line-height: 1.32; }
+.hero-book-cta { display: inline-flex; align-items: center; gap: 12px; margin-top: 27px; padding: 15px 20px; border-radius: 999px; color: #fff; background: var(--leaf-deep); font-family: var(--sans); font-size: 15px; font-weight: 800; text-decoration: none; box-shadow: 0 12px 26px rgba(16,90,62,.18); }
+.hero-book-cta:hover { background: var(--leaf); transform: translateY(-2px); }
+.hero-book-cta:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .hero-authorship { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 13px; margin-top: 25px; color: var(--muted); font-family: var(--sans); font-size: 11px; font-weight: 700; letter-spacing: .13em; }
 .hero-authorship i { color: var(--leaf); font-size: 17px; font-style: normal; }
 .hero-authorship strong { color: var(--leaf-deep); }
