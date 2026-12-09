@@ -265,9 +265,9 @@
     },
     en: {
       "brand-sub": "Photos to ebook",
-      kicker: "PHOTOS TO EBOOK",
-      title: "Turn phone photos into an ebook",
-      lede: "Upload photos of your child’s drawings, crafts, or writing. Preview an ebook in minutes and make a short film.",
+      kicker: "CREATE A BOOK",
+      title: "From manuscript to book.",
+      lede: "Upload a photo. Review your A5 book. Choose a PDF or print.",
       "details-kicker": "BOOK DETAILS",
       "title-label": "Book title",
       "name-label": "Child’s display name (optional)",
@@ -285,7 +285,7 @@
       "suggest-progress": "Suggestion {current} of {total}. Every suggestion is optional and can be undone.",
       "suggest-done": "The check is finished. You can keep previewing, make a film, or look at the prices.",
       "reading-kicker": "Approve reading",
-      "reading-copy": "Read this version. If it is ready, choose Accept. You can also ask Yu to review, comment, and check it. Accept does not change the artwork or the original words.",
+      "reading-copy": "Read this page. Accept it or ask Yu for a check. Your original stays unchanged.",
       "reading-accept": "Accept",
       "reading-yu": "Ask Yu to review and check",
       "reading-approved": "Saved: the student read this version and accepted it. The artwork and original words were not rewritten.",
@@ -301,10 +301,10 @@
       "price-free-title": "Book preview and short film",
       "price-free-copy": "The page preview carries the StoriesLens logo, and the short film is free. The on-screen preview is not a paid file.",
       "price-digital": "Digital A5 PDF · ¥19.9 (about $2.99)",
-      "price-digital-copy": "The official PDF without the logo follows this order: pay, confirm the delivery email, then we send it after the server confirms payment. A success page or query string never sends the file or unlocks the download.",
+      "price-digital-copy": "A clean A5 PDF, emailed after confirmed payment. The free preview has a watermark.",
       "buy-digital": "Buy the digital edition",
-      "price-print": "Printed book",
-      "price-print-copy": "Choose premium hardcover or softcover first. After a confirmed payment, we use the adult contact and shipping address to arrange the first batch by hand. There is no automated tracking yet, and we do not claim a print factory is already connected.",
+      "price-print": "Printed book · China",
+      "price-print-copy": "Choose softcover or hardcover. The first China orders are arranged by hand after confirmed payment. US direct printing is not connected yet.",
       "cover-legend": "Choose a cover first",
       "cover-hardcover": "Premium hardcover · ¥199 (about $27.99)",
       "cover-softcover": "Softcover · ¥129 (about $17.99)",
@@ -318,7 +318,7 @@
       "ship-city": "City",
       "ship-region": "State / province",
       "ship-postal": "Postal code",
-      "ship-country": "Country / region",
+      "ship-country": "Country / region · China for this price",
       "adult-confirm": "I am a parent or another adult. A child will not enter payment details here.",
       "checkout-working": "Opening secure checkout…",
       "adult-required": "Please confirm you are a parent or adult, and leave an adult email address.",
@@ -342,16 +342,16 @@
       "name-placeholder": "For example: Mia",
       album: "Choose from camera roll",
       camera: "Take a photo",
-      "upload-start": "Start uploading photos here",
+      "upload-start": "Upload your manuscript or artwork",
       "edit-kicker": "Edit this book",
       "edit-hint": "Edit the title, the author, and the text layer on each piece. You can also edit the words on the page and drag or resize the picture inside the safe area. The picture itself changes only after you accept an assistant suggestion. We do not rewrite the child’s pictures or words on our own.",
-      "page-edit-note": "Edit the typeset words on this page, or drag and resize the picture inside the safe area. The child’s wording and original art stay as they are until you change them. Assistant wording or art changes stay labeled and wait for Accept.",
+      "page-edit-note": "Tap the text to edit. Drag the picture to adjust. AI suggestions wait for your approval.",
       "page-text-label": "Text on this page",
       "art-move-label": "Move the picture",
       "art-resize-label": "Resize the picture",
       "edit-piece": "Text layer on piece {n}",
-      "safety-notice": "Upload photos of your child’s artwork or writing. Do not upload identity documents, student or school IDs, or images that show a phone number, address, email, or QR code. Location and camera details are removed on this device.",
-      "adult-note": "This flow is for a parent or another adult. A child should not enter a checkout page.",
+      "safety-notice": "Upload only work you have permission to use. Avoid IDs, contact details and QR codes. Camera location data is removed on this device.",
+      "adult-note": "An adult manages payment and sharing.",
       "preview-kicker": "BOOK PREVIEW",
       prev: "Previous",
       next: "Next",
@@ -371,7 +371,7 @@
       "byline": "By {name}",
       "page-of": "Page {current} of {total}",
       "added": "{count} photos added. Building your preview…",
-      "ready": "Your book is ready. Flip through it, review optional suggestions, make a free short film, or see the prices for the digital and printed editions.",
+      "ready": "Your book is ready. Review it, then choose PDF or print.",
       "processing": "Preparing photos on this device and removing camera details…",
       "blocked": "That photo cannot be used. Please do not upload identity documents, school IDs, or images with a phone number, address, email, or QR code.",
       "unsupported": "Please choose a JPG, PNG, WebP, AVIF, GIF, BMP, HEIC, or HEIF image.",
@@ -490,7 +490,7 @@
       "split-done": "This photo has a piece on the left and a piece on the right, so each side was extracted into its own page. You can undo the split.",
       restored: "The original photo is restored. This is not an extracted page.",
       "download-preview": "Download preview PDF",
-      "preview-pdf-note": "This free preview carries the StoriesLens logo and does not require payment. The official PDF without the logo is sent only after you pay and confirm an email, and the server confirms payment.",
+      "preview-pdf-note": "Free preview with watermark. The clean PDF is sent after confirmed payment.",
       "preview-pdf-working": "Creating the preview PDF…",
       "preview-pdf-ready": "The preview PDF is ready. It is not the paid official file.",
       "preview-pdf-failed": "The preview PDF could not be created. Please try again.",
@@ -669,6 +669,8 @@
   const isWeChat = () => /MicroMessenger/i.test(navigator.userAgent || "");
 
   function detectLocale() {
+    const requested = new URLSearchParams(location.search).get("locale");
+    if (requested === "en" || requested === "zh") return requested;
     try {
       const stored = localStorage.getItem(LOCALE_KEY);
       if (stored === "zh" || stored === "en") return stored;
@@ -796,6 +798,32 @@
   function applyLocale(next) {
     state.locale = next === "en" ? "en" : "zh";
     document.documentElement.lang = state.locale === "zh" ? "zh-CN" : "en";
+    const english = state.locale === "en";
+    if (els.priceBox) els.priceBox.hidden = english && !state.photos.length && !state.entitlement.paid;
+    document.querySelectorAll("[data-book-details], [data-book-edit], [data-book-assistant], [data-suggest-card], [data-film-extras], [data-print-options], [data-family-share-section]").forEach((details) => {
+      details.open = !english;
+    });
+    const common = document.querySelector("[data-checkout-contact]");
+    const printForm = document.querySelector("[data-print-form]");
+    const emailField = els.contactEmail?.closest(".field");
+    const adultRow = els.adultConfirm?.closest(".check");
+    if (common && printForm && emailField && adultRow) {
+      common.hidden = !english;
+      if (english) common.append(emailField, adultRow);
+      else {
+        printForm.insertBefore(emailField, els.contactPhone?.closest(".field") || null);
+        printForm.append(adultRow);
+      }
+    }
+    if (els.shipCountry) {
+      if (english) els.shipCountry.value = "China";
+      els.shipCountry.readOnly = english;
+    }
+    if (els.payNote && state.pricing) {
+      els.payNote.textContent = english
+        ? state.pricing.checkoutConfigured ? (state.pricing.noticeEn || "") : "Checkout is not connected yet. The free book preview is available; paid PDF and print orders are not."
+        : (state.pricing.noticeZh || "");
+    }
     document.title = t("docTitle");
     const description = t("metaDescription");
     const canonicalUrl = `https://www.storieslens.com${publicBookPath()}`;
@@ -1683,7 +1711,14 @@
         void rebuildBook();
       });
       actions.append(up, down);
-      item.append(frame, tools, writing, actions);
+      if (state.locale === "en") {
+        const edit = document.createElement("details");
+        edit.className = "thumb-edit";
+        const summary = document.createElement("summary");
+        summary.textContent = "Edit image & text";
+        edit.append(summary, tools, writing, actions);
+        item.append(frame, edit);
+      } else item.append(frame, tools, writing, actions);
       els.thumbs.append(item);
     });
   }
@@ -1794,6 +1829,7 @@
         state.announcePrepare = true;
         showProgress(files.length * 2, total, "progress-layout", { current: files.length, count: files.length });
         await rebuildBook();
+        if (state.locale === "en") requestAnimationFrame(() => els.previewCard?.scrollIntoView({ behavior: "smooth", block: "start" }));
       } else {
         setStatus(t("need-photos"), true);
       }
@@ -2014,7 +2050,7 @@
       state.pricing = { checkoutConfigured: false, noticeZh: t("price-digital-copy"), noticeEn: t("price-digital-copy") };
     }
     if (els.payNote) {
-      els.payNote.textContent = state.locale === "zh" ? (state.pricing.noticeZh || "") : (state.pricing.noticeEn || "");
+      els.payNote.textContent = state.locale === "zh" ? (state.pricing.noticeZh || "") : state.pricing.checkoutConfigured ? (state.pricing.noticeEn || "") : "Checkout is not connected yet. The free book preview is available; paid PDF and print orders are not.";
       els.payNote.hidden = false;
     }
     const configured = state.pricing?.checkoutConfigured === true;
@@ -2117,6 +2153,7 @@
       const response = await fetch(`/api/family-book/entitlement${query}`);
       const result = await response.json();
       const paid = result.paid === true && result.reason === "server_confirmed";
+      if (paid && els.priceBox) els.priceBox.hidden = false;
       state.entitlement = {
         paid,
         kind: result.order?.kind || "",
@@ -2902,6 +2939,11 @@
   showFamilyShare();
   syncAvatarUi();
   applyLocale(detectLocale());
+  if (new URLSearchParams(location.search).get("locale") === "en" && location.hash === "#artwork-upload-start") {
+    window.addEventListener("load", () => {
+      requestAnimationFrame(() => document.getElementById("artwork-upload-start")?.scrollIntoView({ block: "center" }));
+    }, { once: true });
+  }
   renderIntroTemplates();
   void refreshPricing();
   void refreshAiMovieOptions();

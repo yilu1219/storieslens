@@ -8,12 +8,13 @@ const test = require("node:test");
 const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
-test("Yu training profile is available from both the homepage and creator flow", () => {
+test("Yu training profile remains available in the creator flow while the homepage stays focused", () => {
   const homepage = read("index.html");
   const app = read("app.html");
-  assert(homepage.includes("data-yu-profile-open") && app.includes("data-yu-profile-open"));
-  assert(homepage.includes("assets/yu-feather-mark.svg") && app.includes("assets/yu-feather-mark.svg"));
-  assert(homepage.includes("yu-profile.js") && app.includes("yu-profile.js"));
+  assert(app.includes("data-yu-profile-open"));
+  assert(app.includes("assets/yu-feather-mark.svg"));
+  assert(app.includes("yu-profile.js"));
+  assert.equal((homepage.match(/class="choice-card /g) || []).length, 3);
 });
 
 test("Yu profile explains verifiable training layers without false endorsement claims", () => {

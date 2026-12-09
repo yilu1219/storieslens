@@ -7,7 +7,7 @@
       (function () {
         const params = new URLSearchParams(location.search);
         const mode = params.get("mode") || "";
-        if (!mode || mode === "free" || mode === "solo") {
+        if ((!mode || mode === "free" || mode === "solo") && params.get("editor") !== "1") {
           params.set("mode", "solo");
           location.replace(`solo-story?${params.toString()}`);
         }
@@ -2256,6 +2256,17 @@
         const applyCreatorSetup = () => {
           if (!creatorSetup || !["start", "h5"].includes(pageParams.get("from"))) return;
           document.body.classList.add("focused-studio");
+          if (pageParams.get("editor") === "1" && pageParams.get("direct") === "original") {
+            const workspace = document.querySelector('[data-writing-workspace="free"]');
+            const isFilm = storyOutput === "film";
+            workspace.querySelector(".student-writing-panel header h2").textContent = isFilm ? "Your original script" : "Your original writing";
+            workspace.querySelector(".student-writing-panel header p").textContent = "Review your words here. Story Coach and grammar help are optional; only you approve changes.";
+            workspace.querySelector('[data-creator-step="draft"] small').textContent = "Your full draft";
+            workspace.querySelector('[data-creator-step="coach"] small').textContent = "Optional help";
+            workspace.querySelector('.editor-label-line > span').textContent = isFilm ? "Your script" : "Your story text";
+            const nextSteps = workspace.querySelectorAll(".student-next-card li");
+            ["Review your original words.", "Use Story Coach only if you want help.", isFilm ? "Create a film frame when ready." : "Create an illustration when ready.", isFilm ? "Preview your film." : "Preview your illustrated book."].forEach((copy, index) => { nextSteps[index].textContent = copy; });
+          }
           window.StoriesLensAnalytics?.track("studio_entered", { mode: "solo", fromStoryDna: Boolean(storyDna), storyLanguage: activeStoryLanguage });
           const ideaInput = document.querySelector('[data-writing-field="free-idea"]');
           const draftInput = document.querySelector('[data-writing-field="free-draft"]');

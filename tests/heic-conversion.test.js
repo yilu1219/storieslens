@@ -37,10 +37,11 @@ test("all phone-photo entry points inherit automatic HEIC fallback and fresh PWA
   assert.match(serviceWorker, /storieslens-pwa-v\d+-/);
   assert.match(serviceWorker, /artwork-upload-safety\.js\?v=20260922-mobile-heic-1/);
 
-  for (const filename of ["index.html", "app.html", "chinese-studio.html", "start.html", "classroom-archive.html", "movie-studio.html", "solo-delight-preview.html"]) {
+  for (const filename of ["app.html", "chinese-studio.html", "start.html", "classroom-archive.html", "movie-studio.html", "solo-delight-preview.html"]) {
     const html = fs.readFileSync(path.join(__dirname, "..", filename), "utf8");
     assert.match(html, /accept="[^"]*image\/\*/i, `${filename} should accept phone photo libraries`);
   }
+  assert.match(fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8"), /href="\/photos-to-ebook\?locale=en#artwork-upload-start"/, "Homepage should route photo uploads to the existing book studio");
 });
 
 test("family-book artwork accepts common camera and scanned image formats", () => {

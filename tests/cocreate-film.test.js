@@ -193,11 +193,11 @@ test("co-create film routes and homepage CTA are wired, without breaking parent 
   assert.match(js, /MicroMessenger/);
   assert.doesNotMatch(js, /yu-mentor\.js/);
   assert.doesNotMatch(html + js, /fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr|unpkg\.com/);
-  assert.match(index, /href="cocreate-film"/);
-  assert.match(index, /data-audience="cocreate-film"/);
-  assert.match(index, /href="\/photos-to-ebook"/);
-  assert.match(index, /href="teacher-book"/);
-  assert.equal((index.match(/class="portal-card-case"/g) || []).length, 3);
-  assert.match(homeJs, /cocreate-film-cta/);
+  assert.match(index, /href="start\.html\?mode=squad&amp;storyLang=en&amp;uiLang=en&amp;output=book"/);
+  assert.match(index, /data-audience="together-primary"/);
+  assert.match(index, /href="\/photos-to-ebook\?locale=en#artwork-upload-start"/);
+  assert.match(index, /href="teacher-book\?locale=en"/);
+  assert.equal((index.match(/class="choice-card /g) || []).length, 3);
+  assert.match(homeJs, /homepage_audience_selected/);
   assert.match(studio, /cocreate-film\.html/);
 });

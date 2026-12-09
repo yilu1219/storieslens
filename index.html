@@ -1,320 +1,90 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f4efe6" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="StoriesLens" />
-    <meta name="description" content="Turn phone photos of children’s drawings or writing into an ebook. Yu still asks three questions when a story starts from something you made. 照片做成电子书。" />
-    <meta name="robots" content="index,follow" />
-    <link rel="canonical" href="https://www.storieslens.com/" />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="StoriesLens — 照片做成电子书 · Turn photos into an ebook" />
-    <meta property="og:description" content="Turn phone photos of children’s drawings or writing into an ebook. Yu asks three questions, and you remain the author. 把照片做成电子书。" />
-    <meta property="og:url" content="https://www.storieslens.com/" />
-    <meta property="og:image" content="https://www.storieslens.com/assets/hero-en-art-to-story-triptych-v1.jpg" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="StoriesLens — 照片做成电子书 · Turn photos into an ebook" />
-    <meta name="twitter:description" content="Turn phone photos of children’s drawings or writing into an ebook. Yu asks three questions. You remain the author." />
-    <meta name="twitter:image" content="https://www.storieslens.com/assets/hero-en-art-to-story-triptych-v1.jpg" />
-    <title>StoriesLens | 照片做成电子书 · Turn photos into an ebook</title>
-    <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="apple-touch-icon" sizes="192x192" href="assets/app-icon-192.png" />
-    <link rel="stylesheet" href="portal-home.css?v=20261209-family-cta" />
-    <link rel="stylesheet" href="yu-profile.css?v=20260921-owl-orbit-1" />
-    <link rel="stylesheet" href="pwa.css" />
-  </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to start creating</a>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f7f6f2" />
+  <meta name="description" content="StoriesLens turns your manuscript into a book, your story into a film, or your ideas into a private collaboration. You create. AI helps." />
+  <meta name="robots" content="index,follow" />
+  <link rel="canonical" href="https://www.storieslens.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="StoriesLens — Turn Your Story into a Book or Film." />
+  <meta property="og:description" content="Make a book. Make a film. Create together." />
+  <meta property="og:url" content="https://www.storieslens.com/" />
+  <meta property="og:image" content="https://www.storieslens.com/assets/storybook-after-kiwi-v1.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <title>StoriesLens — Turn Your Story into a Book or Film.</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="192x192" href="assets/app-icon-192.png" />
+  <link rel="stylesheet" href="portal-home.css?v=20261209-cocreate" />
+  <link rel="stylesheet" href="pwa.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to choices</a>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="StoriesLens home"><img src="assets/storieslens-logo.png" alt="" width="40" height="40" /><span>StoriesLens</span></a>
+    <nav class="header-actions" aria-label="Account and language">
+      <a class="current-language" href="/" aria-current="page">EN</a>
+      <a href="chinese-studio.html">中文</a>
+      <a class="sign-in" href="login.html">Sign in</a>
+    </nav>
+  </header>
 
-    <header class="portal-header">
-      <a class="portal-brand" href="index.html" aria-label="StoriesLens home">
-        <img src="assets/storieslens-logo.png" alt="" width="64" height="64" />
-        <span>StoriesLens</span>
-      </a>
-      <div class="portal-header-actions">
-        <button class="portal-install" type="button" data-pwa-install>Install App · 安装</button>
-        <div class="portal-language-toggle" aria-label="Creation language">
-          <button class="is-active" type="button" data-home-locale="en" aria-pressed="true">EN</button>
-          <button type="button" data-home-locale="zh" aria-pressed="false">中文</button>
+  <main id="main">
+    <div class="page-intro">
+      <p class="studio-name">THE AI STORYTELLING &amp; CO-CREATION STUDIO</p>
+      <h1>Turn Your Story into a Book or Film.</h1>
+      <p class="principle">You create. AI helps.</p>
+    </div>
+
+    <section class="choice-grid" aria-label="Choose how to create">
+      <article class="choice-card book-card">
+        <div class="choice-art book-art" aria-label="Kiwi original drawing and finished book illustration">
+          <figure><img src="assets/storybook-before-kiwi-v1.jpg" alt="Kiwi original hand-drawn manuscript" width="900" height="1350" /><figcaption>ORIGINAL</figcaption></figure>
+          <figure><img src="assets/storybook-after-kiwi-v1.jpg" alt="Kiwi finished illustrated book page" width="800" height="1200" /><figcaption>BOOK</figcaption></figure>
         </div>
-        <a class="portal-login" href="login.html" data-home-t="sign-in">Sign in</a>
-      </div>
-    </header>
-
-    <main id="main">
-      <section class="magic-hero" aria-labelledby="portal-title">
-        <div class="magic-copy">
-          <p class="portal-kicker yu-kicker">
-            <span class="yu-kicker-mark" aria-hidden="true">
-              <img src="assets/yu-feather-mark.svg" alt="" />
-            </span>
-            <b><strong>YU</strong><i aria-hidden="true">·</i><span data-home-t="hero-kicker">YOUR PERSONAL AI STORY MENTOR</span></b>
-          </p>
-          <h1 id="portal-title"><span data-home-t="hero-title-one">Your next storybook or short film starts with</span> <em data-home-t="hero-title-two">something you made.</em></h1>
-          <p class="magic-lede" data-home-t="hero-lede">Turn phone photos of a child’s drawings or writing into an ebook—or upload something you made. Yu asks three questions and guides you toward a first scene written in your voice.</p>
-          <a class="hero-book-cta" href="/photos-to-ebook" data-audience="parent-book"><span data-home-t="hero-book-cta">See a free book preview from one drawing</span><span aria-hidden="true">→</span></a>
-          <div class="yu-profile-invite">
-            <button class="yu-profile-trigger" type="button" data-yu-profile-open><img class="yu-profile-feather" src="assets/yu-feather-mark.svg" alt="" /><span><strong data-home-t="yu-profile-cta">Meet Yu</strong><small data-home-t="yu-profile-sub">See how your bilingual mentor is trained</small></span></button>
-            <span class="yu-orbit-mascot" aria-hidden="true"><img src="assets/yu-mascot-logo-v2.png" alt="" /></span>
-          </div>
-          <div class="hero-authorship" aria-label="StoriesLens authorship promise">
-            <span data-home-t="promise-one">YU ASKS</span><i aria-hidden="true">→</i><span data-home-t="promise-two">YOU ANSWER</span><i aria-hidden="true">→</i><strong data-home-t="promise-three">YOU REMAIN THE AUTHOR</strong>
-          </div>
+        <div class="choice-content">
+          <span class="choice-number">01</span>
+          <h2>Book</h2>
+          <p>Upload a manuscript. Get an A5 PDF.</p>
+          <a class="choice-action" href="/photos-to-ebook?locale=en#artwork-upload-start" data-audience="drawing-book">Upload manuscript <span aria-hidden="true">↗</span></a>
         </div>
+      </article>
 
-        <div class="magic-launcher" aria-label="Start your story">
-          <div class="launcher-heading">
-            <span data-home-t="start-here">START WITH ONE CREATION</span>
-            <b data-home-t="free-questions">FREE FIRST-SCENE PREVIEW</b>
-          </div>
-
-          <div class="magic-actions">
-            <label class="magic-action magic-action-upload" data-home-upload-label>
-              <input type="file" accept="image/*,.heic,.heif,.avif" data-home-upload hidden />
-              <span class="magic-action-icon magic-upload-icon" aria-hidden="true">
-                <svg viewBox="0 0 32 32" focusable="false">
-                  <path d="M16 20V5" />
-                  <path d="m10 11 6-6 6 6" />
-                  <path d="M5 19v7h22v-7" />
-                </svg>
-              </span>
-              <strong data-home-t="upload-primary">Upload artwork or a photo</strong>
-              <small data-home-t="upload-secondary">上传画作或照片</small>
-            </label>
-            <button class="magic-action magic-action-idea" type="button" data-home-idea>
-              <span class="magic-action-icon magic-idea-icon" aria-hidden="true">
-                <svg viewBox="0 0 38 32" focusable="false">
-                  <path d="M3.5 16c4.6-1.5 7.7-4.7 11.1-8.4 3.3 3.5 6.3 6.7 10.8 8.4-4.3 5.2-7.4 7.4-10.8 7.4S8 21.2 3.5 16Z" />
-                  <path d="M7.2 16h14.7" />
-                  <path d="M28 11.5c2.1 2.2 2.1 6.8 0 9" />
-                  <path d="M32 8.3c4.2 4.1 4.2 11.3 0 15.4" />
-                </svg>
-              </span>
-              <strong data-home-t="idea-primary">Speak or type one idea</strong>
-              <small data-home-t="idea-secondary">从一句话开始</small>
-            </button>
-            <button class="magic-action magic-action-existing" type="button" data-home-existing>
-              <span class="magic-action-icon magic-existing-icon" aria-hidden="true">
-                <svg viewBox="0 0 32 32" focusable="false">
-                  <path d="M8 3.8h11l5 5v19.4H8z" />
-                  <path d="M19 3.8v5h5M12 14h8M12 18h8M12 22h5" />
-                </svg>
-              </span>
-              <strong data-home-t="existing-primary">Bring a finished piece of writing</strong>
-              <small data-home-t="existing-secondary">让 Yu 从你已经写好的作文开始</small>
-            </button>
-          </div>
-
-          <div class="spark-preview" data-home-image-preview-wrap hidden>
-            <img data-home-image-preview alt="Your selected creation" />
-            <div><span data-home-t="spark-label">YOUR STARTING SPARK</span><strong data-home-image-name>Your creation</strong><p data-home-t="spark-ready">Ready for Yu’s three questions.</p></div>
-          </div>
-
-          <div class="voice-capture" data-home-voice-wrap hidden>
-            <div class="voice-capture-heading"><label for="home-voice-text" data-home-t="idea-label">Your idea · 你的想法</label><button type="button" class="voice-capture-speak" data-home-speech><span aria-hidden="true">◉</span><b data-home-t="speak-now">Speak</b></button></div>
-            <textarea id="home-voice-text" data-home-voice-text data-home-placeholder="idea-placeholder" maxlength="1800" rows="3" placeholder="Speak—or type—what happens first..."></textarea>
-            <small data-home-t="speech-note">Speech becomes editable text. Live audio is not saved.</small>
-          </div>
-
-          <div class="existing-writing-capture" data-home-existing-wrap hidden>
-            <div class="existing-writing-heading"><span data-home-t="existing-kicker">ALREADY WRITTEN</span><strong data-home-t="existing-title">Bring your essay to Yu</strong></div>
-            <label class="existing-writing-file">
-              <input type="file" accept=".docx,.txt,.md,.jpg,.jpeg,.png,.webp,.heic,.heif,.avif,.gif,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*" data-home-existing-file hidden />
-              <span aria-hidden="true">↥</span><b data-home-t="existing-file">Choose a document or a clear photo of the writing</b>
-            </label>
-            <p class="existing-writing-file-name" data-home-existing-name aria-live="polite"></p>
-            <label class="existing-writing-text-label" for="home-existing-writing" data-home-t="existing-label">Or paste the child’s writing here</label>
-            <textarea id="home-existing-writing" data-home-existing-text maxlength="7000" rows="7" data-home-placeholder="existing-placeholder" placeholder="Paste an existing essay. Yu will review it one sentence at a time, while the child keeps every final decision."></textarea>
-            <small data-home-t="existing-note">Read locally first · private by default · for long writing, Yu works through it in clear sections.</small>
-          </div>
-
-          <fieldset class="story-language-choice" data-home-story-language>
-            <legend data-home-t="language-question">What language would you like to create in today?</legend>
-            <div>
-              <button type="button" data-story-language="en" aria-pressed="false"><span>EN</span><strong data-home-t="language-en">Create in English</strong></button>
-              <button type="button" data-story-language="zh" aria-pressed="false"><span>中</span><strong data-home-t="language-zh">用中文创作</strong></button>
-            </div>
-          </fieldset>
-
-          <p class="launcher-status" data-home-status role="status" aria-live="polite"></p>
-          <button class="launcher-continue" type="button" data-home-continue hidden><b data-home-t="continue-yu">Let Yu ask me three questions</b> <span aria-hidden="true">→</span></button>
-
-          <div class="launcher-trust">
-            <span data-home-t="metadata-removed">Location and camera details removed</span>
-            <span data-home-t="private-default">Private by default</span>
-          </div>
+      <article class="choice-card film-card">
+        <div class="choice-art film-art"><img src="assets/changkong-preview.jpg" alt="Frame from the real student AI film Chang Kong" width="1280" height="720" /></div>
+        <div class="choice-content">
+          <span class="choice-number">02</span>
+          <h2>Film</h2>
+          <p>Turn your story into a film.</p>
+          <a class="choice-action" href="app.html?legacy=1&amp;output=film&amp;locale=en&amp;simple=1" data-audience="film-primary">Make a film <span aria-hidden="true">↗</span></a>
         </div>
-      </section>
+        <a class="film-credit" href="https://www.youtube.com/watch?v=-ntFLezqfe8" target="_blank" rel="noopener noreferrer" data-audience="changkong-film">《长空》 · student AI film ↗</a>
+      </article>
 
-
-      <section class="book-entries parent-book-entry" aria-label="Parent and teacher book paths">
-        <a class="parent-book-entry-card" href="/photos-to-ebook" data-audience="parent-book">
-          <span class="parent-book-entry-kicker" data-home-t="parent-book-kicker">PHOTOS TO EBOOK · 照片做成电子书</span>
-          <h2 id="parent-book-entry-title" data-home-t="parent-book-title">Turn phone photos of children’s drawings or writing into an ebook.</h2>
-          <p data-home-t="parent-book-copy">Upload a photo of the artwork or the writing. Preview the whole book on this phone, then keep the ebook.</p>
-          <strong data-home-t="parent-book-cta">Make an ebook from photos →</strong>
-        </a>
-        <a class="parent-book-entry-card teacher-book-entry-card" href="teacher-book" data-audience="teacher-book">
-          <span class="parent-book-entry-kicker" data-home-t="teacher-book-kicker">FOR TEACHERS · 教师出书</span>
-          <h2 id="teacher-book-entry-title" data-home-t="teacher-book-title">Turn student work into a class ebook parents can open.</h2>
-          <p data-home-t="teacher-book-copy">Upload student work, preview a class book, and share a private link with families.</p>
-          <strong data-home-t="teacher-book-cta">Make a class book to share →</strong>
-        </a>
-      </section>
-
-      <section class="storybook-example" aria-labelledby="storybook-example-title">
-        <div class="storybook-example-copy">
-          <p class="portal-kicker" data-home-t="example-kicker">ORIGINAL → GENERATED</p>
-          <h2 id="storybook-example-title" data-home-t="example-title">One drawing. Two ways to see the story.</h2>
-          <p data-home-t="example-copy">Compare the child's original drawing with an AI-generated story scene inspired by its characters and crayon style. The book keeps the original art at the back, while the story text stays editable.</p>
-          <a href="/photos-to-ebook" data-audience="parent-book-example"><span data-home-t="example-cta">Make a book from your artwork</span> <span aria-hidden="true">→</span></a>
+      <article class="choice-card together-card">
+        <div class="choice-art together-art"><img src="assets/hero-en-cinematic-cocreation-hd-v4.png" alt="Illustration of a family creating a book and film together" width="1672" height="941" /></div>
+        <div class="choice-content">
+          <span class="choice-number">03</span>
+          <h2>Together</h2>
+          <p>Co-create a book or film.</p>
+          <a class="choice-action" href="start.html?mode=squad&amp;storyLang=en&amp;uiLang=en&amp;output=book" data-audience="together-primary">Create together <span aria-hidden="true">↗</span></a>
         </div>
-        <div class="storybook-example-images" aria-label="Original artwork and expanded illustration comparison">
-          <figure>
-            <span class="storybook-example-tag" data-home-t="example-before">ORIGINAL · Child's drawing</span>
-            <img src="assets/storybook-before-kiwi-v1.jpg" alt="Original crayon drawing of a kiwi bird and a hand-drawn map" loading="lazy" width="900" height="1350" />
-          </figure>
-          <figure>
-            <span class="storybook-example-tag" data-home-t="example-after">AI-GENERATED · Story scene</span>
-            <img src="assets/storybook-after-kiwi-v1.jpg" alt="Expanded crayon-style storybook scene with the kiwi bird and a platypus detective" loading="lazy" width="800" height="1200" />
-          </figure>
-        </div>
-      </section>
+      </article>
+    </section>
 
-      <section class="cocreate-film-entry" aria-labelledby="cocreate-film-entry-title">
-        <a class="parent-book-entry-card cocreate-film-entry-card" href="cocreate-film" data-audience="cocreate-film">
-          <span class="parent-book-entry-kicker" data-home-t="cocreate-film-kicker">CO-CREATE A FILM · 共创电影</span>
-          <h2 id="cocreate-film-entry-title" data-home-t="cocreate-film-title">Invite someone to add scenes, then make a short film in one tap.</h2>
-          <p data-home-t="cocreate-film-copy">Create a private group, share a link or short code, and build a film together on two phones. Preview is free today. If AI video is not connected, you still get a playable MP4 motion film from your scenes — honestly labeled, not as a Seedance clip.</p>
-          <strong data-home-t="cocreate-film-cta">Start a co-created film →</strong>
-        </a>
-      </section>
+    <nav class="more-paths" aria-label="More ways to create">
+      <a href="teacher-book?locale=en"><span>FOR TEACHERS</span><strong>Make a class ebook</strong><b aria-hidden="true">↗</b></a>
+      <a href="https://lightyearstory.com/en" target="_blank" rel="noopener noreferrer"><span>FROM OUR STUDIO</span><strong>Lightyear Story · Family memoirs</strong><b aria-hidden="true">↗</b></a>
+    </nav>
+  </main>
 
-
-      <section class="portal-spaces" aria-labelledby="spaces-title">
-        <div class="spaces-heading">
-          <p class="portal-kicker" data-home-t="ways-kicker">CREATE YOUR WAY</p>
-          <h2 id="spaces-title" data-home-t="ways-title">Create alone—or with people you trust.</h2>
-        </div>
-        <nav class="portal-choices" aria-label="Choose a StoriesLens space">
-          <article class="portal-card portal-card-solo">
-            <span class="portal-card-number" aria-hidden="true">01</span>
-            <a class="portal-card-main" href="solo-story?mode=solo&amp;storyLang=en" data-audience="solo">
-              <div class="portal-card-copy">
-                <span class="portal-card-label" data-home-t="solo-label">SOLO CREATOR</span>
-                <h3 data-home-t="solo-title">Build a story world that is entirely yours.</h3>
-                <p data-home-t="solo-copy">Write at your pace, keep every decision, and choose when to share.</p>
-                <strong><b data-home-t="solo-cta">Start solo</b> <span aria-hidden="true">→</span></strong>
-              </div>
-            </a>
-            <a class="portal-card-case" href="showcase.html#work" data-audience="showcase-solo"><span data-home-t="case-cta">Real case showcase</span><b aria-hidden="true">↗</b></a>
-          </article>
-
-          <article class="portal-card portal-card-group">
-            <span class="portal-card-number" aria-hidden="true">02</span>
-            <a class="portal-card-main" href="start.html?mode=squad" data-audience="cocreate">
-              <div class="portal-card-copy">
-                <span class="portal-card-label" data-home-t="group-label">PRIVATE STORY SQUAD</span>
-                <h3 data-home-t="group-title">Create with family or friends you invite.</h3>
-                <p data-home-t="group-copy">Invite 2–6 people by private link or Story Code. Every contribution keeps its author’s name.</p>
-                <strong><b data-home-t="group-cta">Create or join a squad</b> <span aria-hidden="true">→</span></strong>
-              </div>
-            </a>
-            <a class="portal-card-case" href="showcase.html#work" data-audience="showcase-cocreate"><span data-home-t="case-cta">Real case showcase</span><b aria-hidden="true">↗</b></a>
-          </article>
-
-          <article class="portal-card portal-card-teacher">
-            <span class="portal-card-number" aria-hidden="true">03</span>
-            <a class="portal-card-main" href="teacher-dashboard.html" data-audience="teacher">
-              <div class="portal-card-copy">
-                <span class="portal-card-label" data-home-t="teacher-label">FOR TEACHERS</span>
-                <h3 data-home-t="teacher-title">Turn bulletin boards and student work into a dated class book.</h3>
-                <p data-home-t="teacher-copy">Photograph the wall once—or upload each work—to create a digital or printed keepsake.</p>
-                <strong><b data-home-t="teacher-cta">Open Teacher Publisher</b> <span aria-hidden="true">→</span></strong>
-              </div>
-            </a>
-            <a class="portal-card-case" href="showcase.html#work" data-audience="showcase-teacher"><span data-home-t="case-cta">Real case showcase</span><b aria-hidden="true">↗</b></a>
-          </article>
-        </nav>
-      </section>
-
-      <section class="company-family" aria-labelledby="company-family-title">
-        <div class="company-family-intro">
-          <p class="portal-kicker" data-home-t="family-kicker">ANOTHER PRODUCT FROM STORIESLENS STUDIO</p>
-          <h2 id="company-family-title" data-home-t="family-title">Every age has a story worth keeping.</h2>
-          <p data-home-t="family-intro">StoriesLens helps new worlds begin. Lightyear Story helps real lives be heard, organized, and passed on.</p>
-        </div>
-
-        <a class="lightyear-card" href="https://lightyearstory.com/" target="_blank" rel="noopener noreferrer" data-audience="lightyear-story">
-          <span class="lightyear-card-copy">
-            <small data-home-t="lightyear-label">FROM THE STORIESLENS TEAM · 同一团队旗下产品</small>
-            <strong><span>Lightyear Story</span><b>光年传记</b></strong>
-            <em data-home-t="lightyear-title">Make writing an autobiography as easy as having a conversation.</em>
-            <ul class="lightyear-features">
-              <li>
-                <span class="lightyear-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5Z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5V5.5Z"/></svg></span>
-                <span data-home-t="lightyear-book">Turn your memories into a digital or printed autobiography.</span>
-              </li>
-              <li>
-                <span class="lightyear-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3V9Z"/><path d="M7 5V3M17 5V3"/></svg></span>
-                <span data-home-t="lightyear-film">Turn your autobiography into an AI life film with one click.</span>
-              </li>
-              <li>
-                <span class="lightyear-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/><path d="M19.5 7.5c1 1 1.5 2.1 1.5 3.5M4.5 7.5C3.5 8.5 3 9.6 3 11"/></svg></span>
-                <span data-home-t="lightyear-voice">With your consent, clone 10 seconds of your own voice to narrate and share your digital autobiography.</span>
-              </li>
-            </ul>
-          </span>
-          <span class="lightyear-card-art"><img src="assets/lightyear-three-generations-family-watercolor-v5.jpg" alt="Watercolor scene of a grandmother speaking into a phone beside her daughter and two grandchildren, surrounded by an album and filmstrip of her younger years in military service" /></span>
-          <span class="lightyear-cta" data-home-t="lightyear-cta">Discover Lightyear Story →</span>
-        </a>
-
-        <div class="brand-bridge" aria-label="How our products differ">
-          <span><b>StoriesLens</b><em data-home-t="bridge-storieslens">Create the world you imagine next.</em></span>
-          <i aria-hidden="true">×</i>
-          <span><b data-home-t="bridge-lightyear-name">Lightyear Story</b><em data-home-t="bridge-lightyear">Preserve the life you have already lived.</em></span>
-        </div>
-      </section>
-
-      <section class="founder-story" aria-labelledby="founder-story-title">
-        <div class="founder-copy">
-          <div class="founder-identity">
-            <p class="portal-kicker">MEET THE FOUNDER · YI LU</p>
-            <div class="founder-portrait">
-              <img src="assets/founder-storieslens-comic-v2.jpg" alt="Comic watercolor portrait of StoriesLens founder Yi Lu" loading="lazy" width="1024" height="1536" />
-            </div>
-          </div>
-          <h2 id="founder-story-title">Children already have stories. They deserve the words to tell them.</h2>
-          <p class="founder-credentials">I’m the founder of StoriesLens—a journalist, Columbia Journalism and International Affairs graduate, documentary filmmaker, IB Film and English teacher, and China Ambassador for the Student Television Network.</p>
-          <p>I built StoriesLens because many children have remarkable ideas but struggle to cross the distance between imagination and the blank page. They do not need technology to write for them. They need a patient mentor that listens, asks the right next question and helps them find their own words.</p>
-          <p>Master Yu guides children from an original idea to thoughtful revision, read-aloud confirmation and a finished book, comic or film—independently, with people they trust, or in the classroom.</p>
-          <button class="founder-promise" type="button" data-yu-profile-open>Master Yu continually learns from carefully reviewed teaching resources and guides. Children imagine, choose and remain the authors. <span>Meet Master Yu →</span></button>
-        </div>
-      </section>
-
-    </main>
-
-    <footer class="portal-footer">
-      <span>© 2026 StoriesLens</span>
-      <a href="#founder-story-title">Meet the founder</a>
-      <a href="product-video.html">Watch product film · 观看产品视频</a>
-      <a href="refund-policy.html">Refund Policy · 退款规则</a>
-      <a href="terms-of-use.html">Terms · 条款</a>
-      <a href="privacy-policy.html">Privacy · 隐私</a>
-      <a href="install-app.html">Install App · 安装轻应用</a>
-      <span data-home-t="footer-trust">Private by default · AI guides, people create</span>
-    </footer>
-
-    <script src="analytics.js"></script>
-    <script src="pwa.js"></script>
-    <script src="artwork-upload-safety.js?v=20260922-mobile-heic-1"></script>
-    <script src="yu-profile.js?v=20260915-3"></script>
-    <script src="spark-handoff.js?v=20260914-1"></script>
-    <script src="writing-import.js?v=20260916-2"></script>
-    <script src="portal-home.js?v=20261209-family-cta"></script>
-  </body>
+  <footer class="site-footer">
+    <span>© 2026 StoriesLens</span>
+    <nav aria-label="Information"><a href="teacher-book?locale=en">Teachers</a><a href="privacy-policy.html">Privacy</a><a href="child-safety-notice.html">Safety</a><a href="/photos-to-ebook?locale=en#official-download">Pricing</a><a href="mailto:support@storieslens.com">Contact</a></nav>
+  </footer>
+  <script src="analytics.js"></script>
+  <script src="pwa.js"></script>
+  <script src="portal-home.js?v=20261209-cinematic"></script>
+</body>
 </html>

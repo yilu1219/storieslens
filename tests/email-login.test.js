@@ -9,7 +9,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 test("homepage exposes a focused email sign-in entry", () => {
   const home = read("index.html");
   assert.match(home, /href="login\.html"/);
-  assert.match(home, /data-home-t="sign-in"/);
+  assert.match(home, /class="sign-in" href="login\.html">Sign in<\/a>/);
 });
 
 test("email sign-in chooses a region before requesting a code", () => {

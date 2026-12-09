@@ -24,7 +24,7 @@
     <title>照片做成电子书 · StoriesLens</title>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="192x192" href="assets/app-icon-192.png" />
-    <link rel="stylesheet" href="parent-book.css?v=20261113-ai-film" />
+    <link rel="stylesheet" href="parent-book.css?v=20261209-simple-book" />
     <link rel="stylesheet" href="family-book-ui.css?v=20261209-payment-links" />
   </head>
   <body>
@@ -50,7 +50,9 @@
       <h1 data-i18n="title">把照片做成电子书</h1>
       <p class="lede" data-i18n="lede">上传孩子的画、手工或作文照片，免费预览成一本电子书，也可以生成短片。</p>
 
-      <section class="card" aria-labelledby="details-title">
+      <section class="card book-setup-card" aria-labelledby="details-title">
+        <details class="book-details" data-book-details open>
+          <summary>Book title, style &amp; author <span>(optional)</span></summary>
         <h2 id="details-title" class="kicker" data-i18n="details-kicker">BOOK DETAILS</h2>
         <div class="fields">
           <label class="field">
@@ -112,6 +114,7 @@
             </div>
           </div>
         </div>
+        </details>
 
         <p class="upload-start" id="artwork-upload-start" data-i18n="upload-start">这里开始上传照片</p>
         <div class="upload-row" role="group" aria-labelledby="artwork-upload-start">
@@ -123,6 +126,13 @@
             <input type="file" accept="image/*,.heic,.heif,.avif,.webp,.gif,.bmp,image/heic,image/heif" capture="environment" data-camera />
             <span data-i18n="camera">拍照上传</span>
           </label>
+        </div>
+        <div class="real-book-case" aria-label="Real Kiwi book example">
+          <div class="real-book-case-heading"><span>REAL STORIESLENS BOOK</span><strong>One drawing. A finished book.</strong></div>
+          <div class="real-book-case-images">
+            <figure><img src="assets/storybook-before-kiwi-v1.jpg" alt="Original Kiwi hand-drawn manuscript" width="900" height="1350" /><figcaption>ORIGINAL</figcaption></figure>
+            <figure><img src="assets/storybook-after-kiwi-v1.jpg" alt="Finished Kiwi storybook page" width="800" height="1200" /><figcaption>FINISHED BOOK</figcaption></figure>
+          </div>
         </div>
         <p class="notice" data-i18n="safety-notice">请上传孩子的画、作文或手工作品照片。不要上传身份证、学生证、校园卡，也不要拍到电话、地址、邮箱或二维码。位置和拍摄信息会在本机删除。</p>
         <p class="adult-note" data-i18n="adult-note">这条出书线是给家长或成年人使用的。孩子不必、也不应进入任何付款页面。</p>
@@ -172,12 +182,14 @@
           <span class="page-label" data-page-label></span>
           <button type="button" data-next data-i18n="next">下一页</button>
         </div>
-        <section class="book-edit" data-book-edit>
+        <details class="book-edit" data-book-edit open>
+          <summary>Edit words and pages</summary>
           <h3 data-i18n="edit-kicker">修改内容</h3>
           <p class="hint" data-i18n="edit-hint">改书名、作者和每张作品上的文字。预览只在你修改之后更新。我们不会自动改孩子的画或原文。</p>
           <div class="fields" data-book-edit-fields></div>
-        </section>
-        <section class="book-assistant" data-book-assistant hidden>
+        </details>
+        <details class="book-assistant" data-book-assistant hidden open>
+          <summary>Proofread or adjust the layout</summary>
           <h3 data-i18n="assistant-kicker">排版助手</h3>
           <p class="hint" data-i18n="assistant-hint">可以建议间距、换行、图文比例和画面整理。校对会标出错别字、拼写和明显语法。每条建议都会先对照显示。只有你点接受，才会写进这本书。</p>
           <div class="suggest-actions">
@@ -198,8 +210,9 @@
             </div>
           </div>
           <p class="suggest-meta" data-assist-meta></p>
-        </section>
-        <section class="suggest-card" data-suggest-card hidden>
+        </details>
+        <details class="suggest-card" data-suggest-card hidden open>
+          <summary>Optional suggestions</summary>
           <h3 data-i18n="suggest-kicker">检查建议</h3>
           <p data-suggest-text></p>
           <div class="suggest-actions">
@@ -208,7 +221,7 @@
           </div>
           <button class="secondary" type="button" data-suggest-undo hidden data-i18n="suggest-undo">撤销上一步</button>
           <p class="suggest-meta" data-suggest-meta></p>
-        </section>
+        </details>
         <section class="suggest-card" data-reading-card hidden>
           <h3 data-i18n="reading-kicker">认读确认</h3>
           <p data-i18n="reading-copy">请把这一版读一遍。如果觉得可以，点接受。也可以请语大师点评、改写和检查。接受不会改孩子的画或原文。</p>
@@ -229,8 +242,12 @@
         </section>
         <div class="actions">
           <button class="secondary" type="button" data-download-preview data-i18n="download-preview">下载预览 PDF</button>
-          <button class="primary" type="button" data-make-film data-i18n="make-film">一键生成短片（免费）</button>
         </div>
+        <details class="film-extras" data-film-extras open>
+          <summary>Make a film from this book <span>(optional)</span></summary>
+          <div class="actions">
+          <button class="primary" type="button" data-make-film data-i18n="make-film">一键生成短片（免费）</button>
+          </div>
         <section class="card">
           <h3 data-i18n="ai-movie-title">根据故事生成 AI 电影</h3>
           <label class="field"><span data-i18n="ai-movie-model">选择 AI 电影画质</span><select data-ai-movie-tier><option value="mini" data-i18n="ai-movie-mini">Seedance 2.0 Mini · 720p</option><option value="2.5" data-i18n="ai-movie-premium" disabled>Seedance 2.5 · 720p（尚未接通）</option></select></label>
@@ -247,6 +264,7 @@
             <p><a data-ai-movie-link download data-i18n="ai-movie-download">下载 AI 电影 MP4</a></p>
           </div>
         </section>
+        </details>
         <p class="hint" data-i18n="preview-pdf-note">这是带 StoriesLens 标志的免费预览，不需要付款。没有标志的正式 PDF 要先付款，再确认邮箱，服务器确认后才会发送。</p>
         <section class="official-path" data-official-path>
           <h3 data-i18n="official-kicker">正式文件</h3>
@@ -276,11 +294,15 @@
         </div>
       </section>
 
-      <section class="card price-grid" data-price-box>
+      <section class="card price-grid" data-price-box hidden>
         <div class="price-card">
           <span class="free-tag" data-i18n="price-free-tag">FREE · 免费</span>
           <b data-i18n="price-free-title">预览成书和短片</b>
           <p data-i18n="price-free-copy">翻页预览带有 StoriesLens 标志，短片可以免费使用。画面上的预览不是已付款的正式文件。</p>
+        </div>
+        <div class="checkout-contact" data-checkout-contact hidden>
+          <strong>Ready to keep your book?</strong>
+          <p>Choose a digital PDF or a printed copy. An adult completes checkout.</p>
         </div>
         <div class="price-card">
           <b data-i18n="price-digital">电子版 A5 PDF · ¥19.9（约 $2.99）</b>
@@ -295,6 +317,8 @@
         <div class="price-card">
           <b data-i18n="price-print">印刷成书</b>
           <p data-i18n="price-print-copy">请先选择精美硬壳或软壳。确认付款后，我们按你留下的成人联系方式和地址人工安排首批印刷和寄送。目前没有自动物流跟踪，也不假装已经对接印刷厂。</p>
+          <details class="print-options" data-print-options open>
+            <summary>Choose cover and delivery</summary>
           <div class="checkout-form" data-print-form>
             <fieldset class="cover-choice">
               <legend data-i18n="cover-legend">先选择封面</legend>
@@ -314,6 +338,7 @@
             <label class="check"><input type="checkbox" data-adult-confirm /><span data-i18n="adult-confirm">我是家长或成年人，孩子不会在此填写付款信息。</span></label>
           </div>
           <button class="primary" type="button" data-buy-print data-i18n="buy-print" style="margin-top:12px;width:100%">申请印刷并支付</button>
+          </details>
         </div>
         <p class="pay-unavailable" data-pay-note></p>
         <nav class="checkout-legal" aria-label="Purchase information">
@@ -349,7 +374,8 @@
         </section>
       </section>
 
-      <section class="card" data-family-share-section hidden>
+      <details class="card family-share-details" data-family-share-section hidden open>
+        <summary>Share a private preview <span>(optional)</span></summary>
         <h2 data-i18n="family-share-title">家长授权分享预览</h2>
         <p data-i18n="family-share-note">分享版带水印。持有链接或二维码的人可以翻阅；请先确认你有权分享书中每位孩子的作品。</p>
         <label class="check"><input type="checkbox" data-family-share-consent /><span data-i18n="family-share-consent">我是家长或监护人，并已取得书中其他孩子的家长许可，同意分享这本书的预览。</span></label>
@@ -359,7 +385,7 @@
           <p><a data-family-share-link target="_blank" rel="noopener noreferrer"></a></p>
           <button class="secondary" type="button" data-family-share-revoke data-i18n="family-share-revoke">撤回分享</button>
         </div>
-      </section>
+      </details>
 
       <p class="trust">
         <span data-i18n="trust-meta">本机删除位置和拍摄信息</span>
@@ -377,6 +403,6 @@
     <script src="family-book-catalog.js?v=20261110-2"></script>
     <script src="family-book-review.js?v=20261110-2"></script>
     <script src="preview-watermark.js?v=20261112-proof-ebook"></script>
-    <script src="parent-book.js?v=20261118-book-formats"></script>
+    <script src="parent-book.js?v=20261209-simple-book"></script>
   </body>
 </html>

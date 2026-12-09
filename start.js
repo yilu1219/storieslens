@@ -146,7 +146,7 @@
   let step = storyTheme || outputRoute ? 3 : requestedDna && (requestedMode === "solo" || requestedMode === "squad") ? 3 : requestedMode === "solo" || requestedMode === "squad" ? 2 : 1;
   const sourceToOrigin = { work: "work", tell: "memory", inspiration: "imagination", picture: "picture", text: "work", voice: "memory", book: "imagination", movie: "imagination", idea: "imagination" };
   let origin = sourceToOrigin[requestedSource] || "imagination";
-  let squadAction = "create";
+  let squadAction = startParams.get("action") === "join" && requestedMode === "squad" ? "join" : "create";
   let collaborationMode = "family";
   let importedWork = null;
   let sparkRecognition = null;

@@ -39,16 +39,22 @@
   let saveTimer = 0;
   let selectedComicTemplate = "";
   let selectedOutputFormat = "";
+  let directOriginalMode = false;
+  if (params.get("simple") === "1") {
+    const guidedButton = $("[data-create-form] > .primary-action");
+    const directButton = $("[data-skip-questions]");
+    guidedButton.before(directButton);
+  }
   const answerSpeechMaxSeconds = 90;
 
   const copy = {
     en: {
       "brand-subtitle": "语镜故事",
       "my-stories": "My stories",
-      "start-kicker": "ONE CREATION · THREE QUESTIONS · YOUR STORY",
+      "start-kicker": "ONE CREATION · YOUR STORY · OPTIONAL GUIDANCE",
       "start-title-one": "Your first story page",
       "start-title-two": "starts with you.",
-      "start-intro": "Upload something you made—or begin with words or voice. Yu asks three questions. You answer and remain the author.",
+      "start-intro": "Upload something you made—or begin with words or voice. Keep your original, or choose Yu’s three guiding questions.",
       "yu-profile-cta": "Meet Bard Yu",
       "yu-profile-sub": "Yu’s English storytelling persona",
       "english-form": "ENGLISH FORM",
@@ -59,14 +65,17 @@
       "upload-help": "iPhone and Android photos supported · metadata removed before use",
       "privacy-note": "Location and camera information are removed before the image is used.",
       "beta-photo-note": "PRIVATE BETA · Personal photos may become a private book or video. Use only photos you have permission to use.",
-      "existing-writing-entry-title": "Already wrote an essay?",
-      "existing-writing-entry-copy": "Paste it, open a document, or scan a clear photo—Yu will begin with sentence-by-sentence revision.",
+      "existing-writing-entry-title": "Already have a finished piece?",
+      "existing-writing-entry-copy": "Paste it, open a document, or scan a clear photo. Keep your original words or ask Yu for optional sentence-by-sentence help.",
       "existing-writing-kicker": "EXISTING WRITING",
-      "existing-writing-panel-title": "Bring the child’s writing to Yu",
+      "existing-writing-panel-title": "Bring your writing",
       "existing-writing-file": "Choose a document or a clear photo",
       "existing-writing-paste": "Or paste the writing",
-      "existing-writing-placeholder": "Paste an existing essay. Yu will keep the child’s meaning and review it one sentence at a time.",
-      "existing-writing-note": "Documents are read on this device. Phone photos are converted securely; check extracted text before Yu revises it.",
+      "existing-writing-placeholder": "Paste your finished writing. Your original stays intact unless you approve edits.",
+      "existing-writing-note": "Documents are read on this device. Check extracted text before choosing your path.",
+      "writing-original-cta": "Confirm my original words · make a book",
+      "writing-original-note": "Your words stay as written. You can edit the next page or ask Yu for optional guidance.",
+      "skip-questions": "Skip prompts · use my words",
       "or-words": "Or begin with your own words",
       "write-speak": "WRITE · SPEAK",
       "seed-placeholder": "Tell Yu what is happening in the artwork—or begin with one idea.",
@@ -113,7 +122,7 @@
       "goal-edit": "Edit conventions independently",
       "goal-revise": "Revise independently for purpose and audience",
       "adult-confirm": "I am the adult supporting this young creator.",
-      "meet-questions": "Begin with Bard Yu’s three questions",
+      "meet-questions": "Continue with Yu’s optional guidance",
       "trust-line": "Private by default · AI asks · You create · Every word remains yours",
       "teacher-tool": "FOR TEACHERS",
       "teacher-publisher": "Turn a bulletin board into a dated class book.",
@@ -221,6 +230,9 @@
       "existing-writing-paste": "或直接粘贴这篇作文",
       "existing-writing-placeholder": "粘贴已有作文。Yu 会保留孩子原意，一句一句陪他修改。",
       "existing-writing-note": "文档先在本机读取；手机照片将安全转换。识别出的文字由你确认后，Yu 才会逐句修改。",
+      "writing-original-cta": "确认原文，直接制作电子书",
+      "writing-original-note": "默认保留你的原文。下一页仍可编辑，也可以选择让羽大师辅助修改。",
+      "skip-questions": "跳过提问，直接使用我的文字",
       "or-words": "也可以从自己的话开始",
       "write-speak": "写下 · 口述",
       "seed-placeholder": "告诉羽导师画面里正在发生什么，或者先说出一个想法。",
@@ -379,9 +391,37 @@
     $$('[data-locale]').forEach((button) => button.classList.toggle("active", button.dataset.locale === locale));
     $$('[data-t]').forEach((element) => { element.textContent = t(element.dataset.t); });
     $$('[data-placeholder-t]').forEach((element) => { element.placeholder = t(element.dataset.placeholderT); });
+    if (params.get("source") === "script") {
+      $("[data-writing-original] span").textContent = locale === "zh" ? "确认原剧本，直接制作电影" : "Confirm my original script · make a film";
+      if (locale === "en") {
+        $("[data-t='existing-writing-entry-title']").textContent = "Already have a script?";
+        $("[data-t='existing-writing-panel-title']").textContent = "Bring your script";
+        $("[data-t='existing-writing-paste']").textContent = "Or paste the script";
+      }
+    }
+    if (params.get("simple") === "1" && locale === "en") {
+      $("[data-t='start-kicker']").textContent = "START WITH YOUR IDEA";
+      $("[data-t='start-title-one']").textContent = params.get("output") === "film" ? "Your film" : "Your book";
+      $("[data-t='start-title-two']").textContent = "starts here.";
+      $("[data-t='start-intro']").textContent = "Write or speak one idea. Keep your own words, or ask Yu for help.";
+      $("[data-t='or-words']").textContent = "Your idea";
+      $("[data-seed]").placeholder = params.get("output") === "film" ? "What happens in your film?" : "What is your story about?";
+      $("[data-t='skip-questions']").textContent = params.get("output") === "film" ? "Continue to my film" : "Continue to my book";
+      $("[data-t='meet-questions']").textContent = "Ask Yu for help instead";
+    }
+    renderDirectOriginalCopy();
     if (forcedLocale === "zh") $("[data-language]").value = "zh";
     if (!$("[data-stage='coach']").hidden) renderQuestion();
     document.title = locale === "zh" ? "开始创作 · 语镜故事" : "Create a Story · StoriesLens";
+  }
+
+  function renderDirectOriginalCopy() {
+    if (!directOriginalMode) return;
+    const isFilm = selectedOutputFormat === "film";
+    $("#result-title").textContent = locale === "zh" ? "你的原文已准备好，可以继续制作。" : "Your original writing is ready to make.";
+    $(".authorship-card p").textContent = locale === "zh" ? "原文已经保留；后续插画、镜头和文字修改都由你确认。" : "Your original words are preserved. You approve later illustrations, scenes and text changes.";
+    $("[data-continue] span").textContent = locale === "zh" ? (isFilm ? "制作电影镜头" : "继续制作插画电子书") : (isFilm ? "Build film scenes" : "Illustrate and make my ebook");
+    $("[data-checkout]").hidden = true;
   }
 
   function storySeed() {
@@ -872,6 +912,7 @@
       learningProfile,
       chineseCreativeProfile,
       outputFormat: selectedOutputFormat || "book",
+      outputType: selectedOutputFormat || "book",
       createdAt: new Date().toISOString()
     };
     localStorage.setItem("storieslens_creator_setup", JSON.stringify({
@@ -1303,7 +1344,8 @@
     const profile = collectChineseCreativeProfile();
     const continueParams = { mode: "free", from: "h5", storyLang: $("[data-language]").value, output: selectedOutputFormat || "book" };
     if (profile?.comicTemplate) continueParams.comicTemplate = profile.comicTemplate;
-    $("[data-continue]").href = `solo-story?${new URLSearchParams(continueParams)}`;
+    if (directOriginalMode) { continueParams.editor = "1"; continueParams.direct = "original"; }
+    $("[data-continue]").href = `${directOriginalMode ? "visual-write.html" : "solo-story"}?${new URLSearchParams(continueParams)}`;
     const formatNote = $("[data-result-format-note]");
     if (formatNote) {
       const template = comicTemplates[profile?.comicTemplate];
@@ -1311,6 +1353,7 @@
       if (template) formatNote.textContent = `已选择：${template.name} · ${template.description}。继续创作后可以逐页确认画面、旁白与对白。`;
     }
     showStage("result");
+    renderDirectOriginalCopy();
     window.StoriesLensAnalytics?.track("first_story_page_created", {
       language: $("[data-language]").value,
       hasArtwork: Boolean(selectedArtwork),
@@ -1439,12 +1482,27 @@
     answers = [];
     questionIndex = 0;
     if (existingWritingMode) {
+      if (event.submitter?.hasAttribute("data-writing-original")) {
+        directOriginalMode = true;
+        selectedOutputFormat = params.get("output") === "film" ? "film" : "book";
+        window.StoriesLensAnalytics?.track("existing_writing_original_confirmed", { language: $("[data-language]").value, source: existingWritingName ? "file" : "paste", ageGroup });
+        buildFirstPage(seed);
+        return;
+      }
       beginMentorReview();
       window.StoriesLensAnalytics?.track("existing_writing_revision_started", {
         language: $("[data-language]").value,
         source: existingWritingName ? "file" : "paste",
         ageGroup
       });
+      return;
+    }
+    if (event.submitter?.hasAttribute("data-skip-questions")) {
+      if (!seed) { message.textContent = locale === "zh" ? "请先写下一句话，再跳过提问。" : "Write at least one sentence before skipping the prompts."; return; }
+      directOriginalMode = true;
+      selectedOutputFormat = params.get("output") === "film" ? "film" : "book";
+      window.StoriesLensAnalytics?.track("creator_prompts_skipped", { language: $("[data-language]").value, output: selectedOutputFormat });
+      buildFirstPage(seed);
       return;
     }
     $("[data-coach-seed]").textContent = seed || (locale === "zh" ? "我上传的这份作品" : "My uploaded creation");
@@ -1623,9 +1681,10 @@
   $("[data-story-title]").addEventListener("input", () => saveLocalDraft($("[data-story-draft]").value.trim()));
   $("[data-continue]").addEventListener("click", async (event) => {
     event.preventDefault();
+    const destination = event.currentTarget.href;
     saveLocalDraft($("[data-story-draft]").value.trim());
     try { await persistStoryReferenceHandoff(); } catch (_error) { /* The saved private project remains available. */ }
-    location.href = event.currentTarget.href;
+    location.href = destination;
   });
   $("[data-checkout]").addEventListener("click", () => {
     saveLocalDraft($("[data-story-draft]").value.trim());
@@ -1701,6 +1760,8 @@
     window.StoriesLensAnalytics?.track("existing_writing_entry_opened", { language: $("[data-language]").value });
   };
   existingWritingEntry?.addEventListener("click", openExistingWriting);
+  if (["writing", "script"].includes(params.get("source"))) window.setTimeout(openExistingWriting, 0);
+  if (params.get("source") === "idea") window.setTimeout(() => $("[data-seed]")?.focus(), 0);
   existingWritingField?.addEventListener("input", () => { existingWritingMode = true; });
   existingWritingFile?.addEventListener("change", async (event) => {
     const file = event.target.files?.[0];
@@ -1716,8 +1777,8 @@
         ? `${existingWritingName} · ${locale === "zh" ? "文字已识别，请先核对" : "text extracted—please check it"}`
         : `${existingWritingName} · ${locale === "zh" ? "已在本机读取" : "read on this device"}`;
       toast(imported.kind === "photo"
-        ? (locale === "zh" ? "作文照片已识别。请先核对文字，再开始让羽大师逐句修改。" : "Your writing photo was transcribed. Check the text, then begin Yu’s sentence-by-sentence revision.")
-        : (locale === "zh" ? "作文已准备好。点击下方按钮，羽大师会开始逐句修改。" : "Your writing is ready. Use the button below to begin Yu’s sentence-by-sentence revision."));
+        ? (locale === "zh" ? "作文照片已识别。请先核对文字，再开始让羽大师逐句修改。" : "Your writing photo was transcribed. Check the text, then confirm your original or ask Yu for help.")
+        : (locale === "zh" ? "作文已准备好。点击下方按钮，羽大师会开始逐句修改。" : "Your writing is ready. Confirm your original or ask Yu for help."));
     } catch (error) {
       const privateInfo = error?.reasonCode === "personal_information" || error?.reasonCode === "personal_name" || error?.reasonCode === "school_information" || error?.reasonCode === "contact_information";
       toast(privateInfo

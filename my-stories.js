@@ -69,6 +69,8 @@
       const actions = node("div", "project-actions");
       const studio = node("a", "app-primary", isFilm ? "Edit movie" : "Continue my book");
       studio.href = `${isFilm ? "movie-studio" : "book-studio"}.html?project=${encodeURIComponent(project.id)}`;
+      const makeFilm = isFilm ? null : node("a", "app-secondary", project.language === "zh" ? "把故事做成电影" : "Turn into a film");
+      if (makeFilm) makeFilm.href = `movie-studio.html?project=${encodeURIComponent(project.id)}`;
       const reportLabel = project.completedAt
         ? (project.language === "zh" ? "查看成长报告" : "View growth report")
         : (project.language === "zh" ? "完成并生成报告" : "Finish & report");
@@ -83,7 +85,7 @@
       const purge = node("button", "app-secondary app-danger", project.language === "zh" ? "永久删除" : "Delete forever");
       purge.type = "button";
       purge.addEventListener("click", () => deleteProjectForever(project));
-      actions.append(studio, report, share, remove, purge);
+      actions.append(studio, ...(makeFilm ? [makeFilm] : []), report, share, remove, purge);
       body.append(actions);
       card.append(cover, body);
       grid.append(card);

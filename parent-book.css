@@ -660,3 +660,72 @@ label.field input, label.field select {
   .card { padding: 16px; }
   .pager button, .primary, .secondary, .upload-btn { min-height: 54px; }
 }
+
+/* The English book path opens with the finished work and the upload action. */
+.real-book-case { display: none; }
+html[lang="zh-CN"] .book-details > summary,
+html[lang="zh-CN"] .book-edit > summary,
+html[lang="zh-CN"] .book-assistant > summary,
+html[lang="zh-CN"] .suggest-card > summary,
+html[lang="zh-CN"] .film-extras > summary,
+html[lang="zh-CN"] .print-options > summary,
+html[lang="zh-CN"] .family-share-details > summary { display: none; }
+html[lang="en"] .wrap { width: min(820px, calc(100% - 32px)); }
+html[lang="en"] .book-setup-card { border-radius: 12px; box-shadow: 0 10px 32px rgba(38,31,20,.06); }
+html[lang="en"] .book-details { margin: 0 0 18px; border-bottom: 1px solid var(--line); }
+html[lang="en"] .book-details > summary,
+html[lang="en"] .book-edit > summary,
+html[lang="en"] .book-assistant > summary,
+html[lang="en"] .suggest-card > summary,
+html[lang="en"] .film-extras > summary,
+html[lang="en"] .print-options > summary,
+html[lang="en"] .family-share-details > summary { cursor: pointer; color: var(--navy); font-size: 14px; font-weight: 700; }
+html[lang="en"] .book-details > summary { padding: 3px 0 16px; }
+html[lang="en"] summary span { color: var(--muted); font-weight: 500; }
+html[lang="en"] .book-details[open] > summary { padding-bottom: 18px; }
+html[lang="en"] .book-details .fields { padding: 0 0 18px; }
+html[lang="en"] .book-details .kicker { display: none; }
+html[lang="en"] .upload-start { margin: 0; padding: 0; background: none; color: var(--ink); font: 500 clamp(22px,4vw,30px)/1.2 var(--serif); }
+html[lang="en"] .upload-row { margin-top: 15px; }
+html[lang="en"] .upload-btn { border: 1px solid #254e45; border-radius: 8px; background: #173f35; color: #fff; }
+html[lang="en"] .upload-btn:hover { background: #245d4e; }
+html[lang="en"] .real-book-case { display: block; margin-top: 24px; border-top: 1px solid var(--line); padding-top: 22px; }
+html[lang="en"] .real-book-case-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+html[lang="en"] .real-book-case-heading span { color: var(--leaf-deep); font-size: 10px; font-weight: 800; letter-spacing: .14em; }
+html[lang="en"] .real-book-case-heading strong { font: 400 20px/1.2 var(--serif); }
+html[lang="en"] .real-book-case-images { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html[lang="en"] .real-book-case figure { position: relative; min-width: 0; margin: 0; overflow: hidden; background: #e9e0ce; }
+html[lang="en"] .real-book-case img { display: block; width: 100%; height: clamp(170px,30vw,230px); object-fit: cover; object-position: center 25%; }
+html[lang="en"] .real-book-case figcaption { position: absolute; top: 9px; left: 9px; padding: 6px 8px; background: #faf7efed; color: var(--ink); font-size: 9px; font-weight: 800; letter-spacing: .12em; }
+html[lang="en"] .thumb-edit { margin-top: 7px; }
+html[lang="en"] .thumb-edit > summary { cursor: pointer; color: var(--leaf-deep); font-size: 12px; font-weight: 700; }
+html[lang="en"] .notice, html[lang="en"] .adult-note { padding: 0; background: none; color: var(--muted); font-size: 12px; }
+html[lang="en"] .adult-note { margin-top: 4px; }
+html[lang="en"] .trust { display: none; }
+html[lang="en"] .book-edit > summary, html[lang="en"] .book-assistant > summary,
+html[lang="en"] .suggest-card > summary, html[lang="en"] .film-extras > summary,
+html[lang="en"] .family-share-details > summary { padding: 4px 0; }
+html[lang="en"] .book-edit h3, html[lang="en"] .book-assistant h3,
+html[lang="en"] .suggest-card h3, html[lang="en"] .family-share-details h2 { display: none; }
+html[lang="en"] .film-extras { margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
+html[lang="en"] .film-extras .card { box-shadow: none; }
+html[lang="en"] .official-path, html[lang="en"] .price-grid > .price-card:first-child,
+html[lang="en"] .price-card .pay-steps { display: none; }
+html[lang="en"] .price-grid { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+html[lang="en"] .price-grid > :not(.price-card) { grid-column: 1 / -1; }
+html[lang="en"] .price-card { min-width: 0; height: 100%; border-radius: 12px; }
+html[lang="en"] .price-card b { font: 500 24px/1.2 var(--serif); }
+html[lang="en"] .price-card p { min-height: 58px; }
+html[lang="en"] .checkout-contact { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+html[lang="en"] .checkout-contact strong { font: 500 22px var(--serif); }
+html[lang="en"] .checkout-contact p { margin: 0 0 4px; color: var(--muted); font-size: 13px; }
+html[lang="en"] .checkout-contact .check { display: flex; align-items: start; gap: 9px; font-size: 13px; }
+html[lang="en"] .checkout-contact .check input { margin-top: 3px; }
+html[lang="en"] .print-options { margin-top: 16px; }
+html[lang="en"] .print-options > summary { padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+html[lang="en"] .print-options[open] > summary { border-color: var(--leaf-deep); }
+@media (max-width: 620px) {
+  html[lang="en"] .price-grid { grid-template-columns: 1fr; }
+  html[lang="en"] .real-book-case-heading { display: grid; gap: 4px; }
+  html[lang="en"] .real-book-case img { height: 190px; }
+}

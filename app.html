@@ -6,6 +6,7 @@
     <script>
       (function () {
         const params = new URLSearchParams(location.search);
+        if (params.get("simple") === "1") document.documentElement.classList.add("simple-entry");
         if (params.get("legacy") !== "1") {
           params.delete("legacy");
           params.set("mode", "solo");
@@ -21,7 +22,7 @@
     <meta name="description" content="Upload one creation, answer three questions, and see your first signed story page." />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="192x192" href="assets/app-icon-192.png" />
-    <link rel="stylesheet" href="family-flow.css?v=20260916-6" />
+    <link rel="stylesheet" href="family-flow.css?v=20261209-simple-entry" />
     <link rel="stylesheet" href="yu-profile.css?v=20260915-3" />
     <link rel="stylesheet" href="pwa.css" />
     <title>Create a Story · StoriesLens</title>
@@ -44,9 +45,9 @@
     <main class="flow-main">
       <section class="flow-stage" data-stage="start" aria-labelledby="start-title">
         <div class="flow-intro">
-          <p class="flow-kicker" data-t="start-kicker">ONE CREATION · THREE QUESTIONS · YOUR STORY</p>
+          <p class="flow-kicker" data-t="start-kicker">ONE CREATION · YOUR STORY · OPTIONAL GUIDANCE</p>
           <h1 id="start-title"><span data-t="start-title-one">Your first story page</span><em data-t="start-title-two">starts with you.</em></h1>
-          <p data-t="start-intro">Upload something you made—or begin with words or voice. Yu asks three questions. You answer and remain the author.</p>
+          <p data-t="start-intro">Upload something you made—or begin with words or voice. Keep your original, or choose Yu’s three guiding questions.</p>
           <button class="yu-profile-trigger bard-yu-trigger" type="button" data-yu-profile-open><img src="assets/yu-mascot-logo-v2.png" alt="" /><span><strong data-t="yu-profile-cta">Meet Bard Yu</strong><small data-t="yu-profile-sub">Yu’s English storytelling persona</small></span><b class="persona-chip" data-t="english-form">ENGLISH FORM</b></button>
         </div>
 
@@ -77,15 +78,19 @@
 
           <button class="existing-writing-entry" type="button" data-existing-writing-entry>
             <span class="existing-writing-entry-icon" aria-hidden="true">✦</span>
-            <span><strong data-t="existing-writing-entry-title">Already wrote an essay?</strong><small data-t="existing-writing-entry-copy">Paste it, open a document, or scan a clear photo—Yu will begin with sentence-by-sentence revision.</small></span>
+            <span><strong data-t="existing-writing-entry-title">Already have a finished piece?</strong><small data-t="existing-writing-entry-copy">Paste it, open a document, or scan a clear photo. Keep your original words or ask Yu for optional help.</small></span>
             <b aria-hidden="true">→</b>
           </button>
           <section class="existing-writing-panel" data-existing-writing-panel hidden aria-label="Bring existing writing">
-            <div><span data-t="existing-writing-kicker">EXISTING WRITING</span><strong data-t="existing-writing-panel-title">Bring the child’s writing to Yu</strong></div>
+            <div><span data-t="existing-writing-kicker">EXISTING WRITING</span><strong data-t="existing-writing-panel-title">Bring your writing</strong></div>
             <label class="existing-writing-file-control"><input type="file" accept=".docx,.txt,.md,.jpg,.jpeg,.png,.webp,.heic,.heif,.avif,.gif,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*" data-existing-writing-file hidden /><span aria-hidden="true">↥</span><b data-t="existing-writing-file">Choose a document or a clear photo</b></label>
             <p data-existing-writing-file-name aria-live="polite"></p>
-            <label><span data-t="existing-writing-paste">Or paste the writing</span><textarea data-existing-writing maxlength="7000" rows="9" data-placeholder-t="existing-writing-placeholder" placeholder="Paste an existing essay. Yu will keep the child’s meaning and review it one sentence at a time."></textarea></label>
-            <small data-t="existing-writing-note">Read on this device first · private by default · long writing is reviewed in clear sections.</small>
+            <label><span data-t="existing-writing-paste">Or paste the writing</span><textarea data-existing-writing maxlength="7000" rows="9" data-placeholder-t="existing-writing-placeholder" placeholder="Paste your finished writing. Your original stays intact unless you approve edits."></textarea></label>
+            <small data-t="existing-writing-note">Read on this device first. Check the extracted words before choosing what to do next.</small>
+            <div class="existing-writing-actions">
+              <button class="primary-action" type="submit" data-writing-original><span data-t="writing-original-cta">Confirm my original words · make a book</span><b aria-hidden="true">→</b></button>
+              <small data-t="writing-original-note">Your text stays as written. You can edit it on the next page and ask Yu for optional help later.</small>
+            </div>
           </section>
 
           <div class="words-heading"><strong data-t="or-words">Or begin with your own words</strong><span data-t="write-speak">WRITE · SPEAK</span></div>
@@ -141,7 +146,8 @@
 
           <label class="guardian-check" data-guardian-check hidden><input type="checkbox" data-adult-support /><span data-t="adult-confirm">I am the adult supporting this young creator.</span></label>
           <p class="form-message" data-form-message role="alert"></p>
-          <button class="primary-action" type="submit"><span data-t="meet-questions">Begin with Bard Yu’s three questions</span><b aria-hidden="true">→</b></button>
+          <button class="primary-action" type="submit"><span data-t="meet-questions">Continue with Yu’s optional guidance</span><b aria-hidden="true">→</b></button>
+          <button class="secondary-action direct-start" type="submit" data-skip-questions><span data-t="skip-questions">Skip prompts · use my words</span><b aria-hidden="true">→</b></button>
           <p class="trust-line" data-t="trust-line">Private by default · AI asks · You create · Every word remains yours</p>
         </form>
 

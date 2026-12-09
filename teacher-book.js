@@ -291,6 +291,8 @@
   const bookTitle = () => els.title.value.trim() || className() || t("default-title");
 
   function detectLocale() {
+    const requested = new URLSearchParams(location.search).get("locale");
+    if (requested === "en" || requested === "zh") return requested;
     try {
       const stored = localStorage.getItem(LOCALE_KEY);
       if (stored === "zh" || stored === "en") return stored;

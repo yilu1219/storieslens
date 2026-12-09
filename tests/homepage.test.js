@@ -75,20 +75,15 @@ const checkoutJs = read("checkout.js");
 const safetyClientJs = read("safety-client.js");
 const showcaseHtml = htmlByFile["showcase.html"];
 
-assert((indexHtml.match(/class="portal-card-case"/g) || []).length === 3, "Each creation mode should provide one real-case entrance");
-assert((indexHtml.match(/href="showcase\.html#work"/g) || []).length === 3, "Each creation mode should link to the independent showcase");
-
-[
-  "MEET THE FOUNDER · YI LU",
-  "Children already have stories. They deserve the words to tell them.",
-  "a journalist, Columbia Journalism and International Affairs graduate",
-  "Student Television Network",
-  "Master Yu continually learns from carefully reviewed teaching resources and guides. Children imagine, choose and remain the authors.",
-  "assets/founder-storieslens-comic-v2.jpg"
-].forEach((token) => assert(indexHtml.includes(token), `Homepage should present the founder story: ${token}`));
-
-assert(indexHtml.indexOf("company-family") < indexHtml.indexOf("founder-story"), "Founder story should appear after the Lightyear Story section");
-assert(indexHtml.includes('class="founder-promise" type="button" data-yu-profile-open'), "Founder promise should open the existing Master Yu profile");
+assert((indexHtml.match(/class="choice-card /g) || []).length === 3, "Homepage should show exactly three cinematic choices");
+assert((indexHtml.match(/class="choice-action"/g) || []).length === 3, "Each choice should have one main action");
+assert(indexHtml.includes('href="chinese-studio.html"'), "Language switch should retain the existing Chinese studio");
+assert(indexHtml.includes("Turn Your Story into a Book or Film."), "Homepage should clearly explain the two core outputs");
+assert(indexHtml.includes("You create. AI helps."), "Homepage should put the creator first");
+assert(indexHtml.includes('assets/storybook-before-kiwi-v1.jpg') && indexHtml.includes('assets/storybook-after-kiwi-v1.jpg'), "Book choice should show authentic Kiwi before and after");
+assert(indexHtml.includes('assets/changkong-preview.jpg') && indexHtml.includes('https://www.youtube.com/watch?v=-ntFLezqfe8'), "Film choice should show the authorized Chang Kong film and its source");
+assert(indexHtml.includes('assets/hero-en-cinematic-cocreation-hd-v4.png') && indexHtml.includes('Co-create a book or film.'), "Together choice should show co-creation and name both outputs");
+assert(indexHtml.includes('href="teacher-book?locale=en"') && indexHtml.includes('href="https://lightyearstory.com/en"'), "Secondary paths should lead to the teacher ebook and Lightyear Story");
 
 [
   "STORIESLENS ORIGINALS",
@@ -324,81 +319,20 @@ assert(ccssStandards.some((standard) => standard.code === "W.4.3"), "CCSS librar
 assert(ccssStandards.every((standard) => Array.isArray(standard.keywords)), "CCSS standards should include keyword arrays");
 
 [
-  "YOUR PERSONAL AI STORY MENTOR",
-  "START WITH ONE CREATION",
-  "Your next storybook or short film starts with",
-  "something you made.",
-  'data-home-locale="en"',
-  'data-home-locale="zh"',
-  'data-home-t="hero-title-one"',
-  'data-home-upload',
-  "Upload artwork or a photo",
-  'data-home-idea',
-  'data-home-speech',
-  "Speak or type one idea",
-  'data-home-existing',
-  "Bring a finished piece of writing",
-  'data-home-story-language',
-  'data-story-language="en"',
-  'data-story-language="zh"',
-  "What language would you like to create in today?",
-  'data-home-continue',
-  "Let Yu ask me three questions",
-  "Location and camera details removed",
-  "CREATE YOUR WAY",
-  'data-home-t="solo-label"',
-  "Build a story world that is entirely yours.",
-  "href=\"solo-story?mode=solo&amp;storyLang=en\"",
-  'data-home-t="group-label"',
-  "Create with family or friends you invite.",
-  "Invite 2–6 people by private link or Story Code. Every contribution keeps its author’s name.",
-  "start.html?mode=squad",
-  'data-home-t="teacher-label"',
-  "Turn bulletin boards and student work into a dated class book.",
-  "Photograph the wall once—or upload each work—to create a digital or printed keepsake.",
-  "Open Teacher Publisher",
-  "teacher-dashboard.html",
-  'class="company-family"',
-  "Every age has a story worth keeping.",
-  "Lightyear Story helps real lives be heard, organized, and passed on.",
-  'href="https://lightyearstory.com/"',
-  'data-audience="lightyear-story"',
-  "Make writing an autobiography as easy as having a conversation.",
-  "Turn your memories into a digital or printed autobiography.",
-  "Turn your autobiography into an AI life film with one click.",
-  "With your consent, clone 10 seconds of your own voice",
-  "Create the world you imagine next.",
-  "Preserve the life you have already lived.",
-  "Real case showcase",
-  'data-audience="showcase-solo"',
-  'data-audience="showcase-cocreate"',
-  'data-audience="showcase-teacher"',
-  "data-audience=\"solo\"",
-  "data-audience=\"cocreate\"",
-  "data-audience=\"teacher\"",
-  'href="portal-home.css?',
-  'src="artwork-upload-safety.js?',
-  'src="spark-handoff.js?',
-  'src="portal-home.js?'
-].forEach((token) => {
-  assert(indexHtml.includes(token), `Homepage should include: ${token}`);
-});
-
-assert(!indexHtml.includes("Or choose your studio."), "Homepage should not retain the retired three-studio section");
-assert(!indexHtml.includes("simple-results"), "Homepage should avoid the retired results section");
-assert(!indexHtml.includes("simple-price"), "Homepage should not place pricing beside the two audience entrances");
-assert(!indexHtml.includes('class="outcome-proof"'), "Homepage should not show the retired flagship product example");
-assert(!indexHtml.includes("The Star Keeper"), "Homepage should not retain the flagship showcase content");
-assert(!indexHtml.includes('class="lightyear-mark"'), "Lightyear Story card should not retain the decorative character badge");
-assert((indexHtml.match(/class="lightyear-feature-icon"/g) || []).length === 3, "Lightyear Story should use one restrained icon for each of its three outcomes");
-assert(indexHtml.includes('class="lightyear-card-art"'), "Lightyear Story should carry a content-led watercolor illustration");
-assert(indexHtml.includes("assets/lightyear-three-generations-family-watercolor-v5.jpg"), "Lightyear Story should load its latest three-generation watercolor image");
-assert(indexHtml.indexOf('class="portal-spaces"') < indexHtml.indexOf('class="company-family"'), "Homepage should present creation modes before the sister product");
-assert(portalHomeJs.includes("storyLanguage: preparedStoryLanguage"), "Homepage should carry the selected writing language into the three-question flow");
-assert(portalHomeJs.includes("StoriesLensSparkHandoff.save(payload)"), "Homepage should save one complete creative spark before routing");
-assert(portalHomeJs.includes("start.html?from=homepage-magic&storyLang="), "Homepage should route an uploaded photo through the solo-or-group choice without losing the handoff");
-assert(indexHtml.includes('data-home-existing'), "Homepage should offer a direct entry for an existing child essay");
-assert(indexHtml.includes('data-home-existing-file'), "Existing-writing entry should accept a locally read writing file");
+  '<h2>Book</h2>', '<h2>Film</h2>', '<h2>Together</h2>',
+  'Upload a manuscript. Get an A5 PDF.',
+  'Turn your story into a film.',
+  'Co-create a book or film.',
+  'href="/photos-to-ebook?locale=en#artwork-upload-start"',
+  'href="app.html?legacy=1&amp;output=film&amp;locale=en&amp;simple=1"',
+  'href="start.html?mode=squad&amp;storyLang=en&amp;uiLang=en&amp;output=book"',
+  'href="teacher-book?locale=en"', 'href="privacy-policy.html"',
+  'href="child-safety-notice.html"', 'href="portal-home.css?', 'src="portal-home.js?'
+].forEach((token) => assert(indexHtml.includes(token), `Homepage should include: ${token}`));
+assert(!indexHtml.includes('class="path-more"'), "Homepage should not expose a long option list");
+assert(!indexHtml.includes('class="feature-section"'), "Homepage should not repeat a separate collaboration section");
+assert(!indexHtml.includes("Winnie") && !indexHtml.includes("Lee"), "Public Kiwi case should omit children's full names");
+assert(portalHomeJs.includes('homepage_audience_selected'), "Homepage should retain entry analytics");
 assert(read("writing-import.js").includes('word/document.xml'), "DOCX writing should be read on the device rather than uploaded first");
 assert(h5AppJs.includes("existingWritingMode"), "The studio should distinguish existing-writing revision from a new story spark");
 assert(h5AppJs.includes("existing_writing_revision_started"), "Existing writing should enter Yu's revision path directly");
@@ -416,21 +350,7 @@ assert(startJs.includes('window.StoriesLensI18n?.locale === "zh" ? button.datase
 assert(startHtml.includes("Choose how to co-create") && !startHtml.includes("How will you join the adventure? Start a private squad"), "Story Squad should ask for a co-creation method instead of framing setup as joining an adventure");
 assert(startJs.includes('solo-story?mode=solo&from=homepage-magic'), "A solo creator should continue with the same photo into the canonical new Story Studio");
 assert(read("squad-board.js").includes("StoriesLensSparkHandoff.load()"), "A Story Squad should recover a large homepage photo from IndexedDB when session storage is too small");
-assert.match(
-  portalHomeJs,
-  /homepage_story_language_selected[\s\S]*?storeAndContinue\(\)/,
-  "Choosing a story language on the homepage should immediately enter the matching studio"
-);
-assert(
-  portalHomeJs.includes('applyHomeLocale("en")'),
-  "The English flagship should not replace the separate Chinese ink-style homepage"
-);
-assert.match(
-  portalHomeJs,
-  /button\.dataset\.homeLocale === "zh"[\s\S]*?preparedStoryLanguage = "zh"[\s\S]*?storeAndContinue\(\)/,
-  "The header Chinese control should enter the separate Chinese creative studio"
-);
-assert(portalHomeJs.includes('? "chinese-studio.html?from=homepage-magic"'), "Chinese work from the flagship should continue into the Chinese ink-style studio");
+assert(indexHtml.includes('href="chinese-studio.html"'), "The Chinese control should open the unchanged Chinese studio");
 assert(["sports", "travel", "history", "wuxia", "fantasy", "lianhuanhua", "my-story", "csl-classroom", "free"].every((theme) => startHtml.includes(`data-story-theme="${theme}"`)), "Chinese Story Squad should offer nine focused creation themes, including sports, history, Chinese lianhuanhua and a second-language classroom sample");
 assert(startCss.includes(".story-theme-grid { display: grid; grid-template-columns: repeat(3"), "Nine Chinese Story Squad themes should form a neat three-column desktop grid");
 assert(startJs.includes('title: "我们的连环画"') && startJs.includes("传统中国小人书风格") && startJs.includes("画面内不出现文字"), "Chinese lianhuanhua should reuse the stable comic generator with traditional sequential-art rules and text outside the image");
@@ -671,7 +591,7 @@ assert(founderLabHtml.includes("Local validation only"), "Founder dashboard shou
 assert(founderLabHtml.includes("Three experiments before building more"), "Founder dashboard should prioritize evidence-building experiments");
 assert(betaInterestHtml.includes("it does not create an account or charge money"), "Pricing test should clearly disclose that it is not a live checkout");
 assert(betaInterestHtml.includes("pricing_intent_recorded"), "Pricing test should record an explicit, non-revenue intent event");
-assert(indexHtml.includes('href="solo-story?mode=solo&amp;storyLang=en"'), "Homepage family entrance should lead directly to the canonical new Solo flow");
+assert(indexHtml.includes('data-audience="drawing-book"'), "Homepage book entrance should lead to the English manuscript-to-PDF flow");
 assert(checkoutHtml.includes("Creator or guardian checkout"), "Checkout should support adult creators and guardian purchases for minors");
 assert(checkoutHtml.includes("No subscription"), "Checkout should clarify that Story Pass is not a subscription");
 assert(checkoutJs.includes('fetch("/api/checkout-link"'), "Checkout should request a server-created Stripe Checkout Session");
