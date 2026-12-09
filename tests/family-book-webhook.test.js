@@ -53,10 +53,25 @@ test("signed family payment confirms once and a full refund revokes download", {
   assert.equal(books.loadOrder(order.id).paid, true);
   assert.equal((await send(paid)).status, 200);
   assert.equal(books.loadOrder(order.id).paidAt, paidAt);
+  const dispute = { id: "evt_family_dispute", type: "charge.dispute.created", data: { object: { payment_intent: "pi_test_family123", status: "needs_response" } } };
+  assert.equal((await send(dispute)).status, 200);
+  assert.equal(books.loadOrder(order.id).paid, false);
+  assert.equal(books.loadOrder(order.id).status, "disputed");
+  assert.equal((await send(paid)).status, 200);
+  assert.equal(books.loadOrder(order.id).paid, false);
+  const disputeWon = { id: "evt_family_dispute_won", type: "charge.dispute.closed", data: { object: { payment_intent: "pi_test_family123", status: "won" } } };
+  assert.equal((await send(disputeWon)).status, 200);
+  assert.equal(books.loadOrder(order.id).paid, true);
   const refunded = { id: "evt_family_refund", type: "charge.refunded", data: { object: { payment_intent: "pi_test_family123", amount: 1990, amount_refunded: 1990 } } };
   assert.equal((await send(refunded)).status, 200);
   assert.equal(books.loadOrder(order.id).paid, false);
   assert.equal(books.loadOrder(order.id).status, "refunded");
   assert.equal((await send(paid)).status, 200);
   assert.equal(books.loadOrder(order.id).paid, false);
+
+  const other = books.createOrder({ offerId: "family-print-softcover", contact: { email: "parent@example.test" }, shipping: { name: "Parent", phone: "123", line1: "1 Main St", city: "City", region: "Region", postal: "10000", country: "US" }, adultConfirmed: true });
+  books.attachStripeSession(other.id, "cs_test_familyfailed");
+  const failed = { id: "evt_family_failed", type: "checkout.session.async_payment_failed", data: { object: { id: "cs_test_familyfailed", metadata: { family_book: "1", order_id: other.id } } } };
+  assert.equal((await send(failed)).status, 200);
+  assert.equal(books.loadOrder(other.id).status, "payment_failed");
 });

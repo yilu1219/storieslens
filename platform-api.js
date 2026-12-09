@@ -866,19 +866,24 @@ function createPlatformApi({ root, sendJson, readJsonBody, enforceTextSafety, en
         } else if (["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type)) {
           result = store.mutate((database) => fulfillStripeSession(database, event, event.data.object));
         } else if (["checkout.session.expired", "checkout.session.async_payment_failed"].includes(event.type)) {
-          result = store.mutate((database) => {
-            ensureStripeCollections(database);
-            if (database.stripeEvents.some((item) => item.id === event.id)) return { duplicate: true };
-            const session = event.data.object;
-            const order = database.orders.find((item) => item.id === cleanId(session?.metadata?.order_id || session?.client_reference_id) && item.paymentProvider === "stripe");
-            if (order && order.status !== "paid") Object.assign(order, { status: event.type.endsWith("expired") ? "expired" : "payment_failed", updatedAt: nowIso() });
-            database.stripeEvents.push({ id: cleanId(event.id), type: cleanText(event.type, 80), orderId: order?.id || "", status: "recorded", createdAt: nowIso() });
-            return { order };
-          });
+          if (event.data.object?.metadata?.family_book === "1") {
+            result = recordVerifiedFamilyStripeEvent(event, { books: familyBooks });
+          } else {
+            result = store.mutate((database) => {
+              ensureStripeCollections(database);
+              if (database.stripeEvents.some((item) => item.id === event.id)) return { duplicate: true };
+              const session = event.data.object;
+              const order = database.orders.find((item) => item.id === cleanId(session?.metadata?.order_id || session?.client_reference_id) && item.paymentProvider === "stripe");
+              if (order && order.status !== "paid") Object.assign(order, { status: event.type.endsWith("expired") ? "expired" : "payment_failed", updatedAt: nowIso() });
+              database.stripeEvents.push({ id: cleanId(event.id), type: cleanText(event.type, 80), orderId: order?.id || "", status: "recorded", createdAt: nowIso() });
+              return { order };
+            });
+          }
         } else if (event.type === "charge.refunded") {
           recordVerifiedFamilyStripeEvent(event, { books: familyBooks });
           result = store.mutate((database) => recordStripeRefund(database, event, event.data.object));
         } else if (["charge.dispute.created", "charge.dispute.funds_withdrawn", "charge.dispute.closed", "charge.dispute.funds_reinstated"].includes(event.type)) {
+          recordVerifiedFamilyStripeEvent(event, { books: familyBooks });
           result = store.mutate((database) => recordStripeDispute(database, event, event.data.object));
         } else {
           store.mutate((database) => {

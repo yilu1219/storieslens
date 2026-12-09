@@ -29,6 +29,24 @@ function recordVerifiedFamilyStripeEvent(event, { books = createFamilyBookStore(
     const order = books.markOrderRefunded(paymentIntentId);
     return { matched: Boolean(order), accepted: Boolean(order) };
   }
+  if (["checkout.session.expired", "checkout.session.async_payment_failed"].includes(event.type)) {
+    const session = event.data.object;
+    if (session?.metadata?.family_book !== "1") return { matched: false };
+    const status = event.type.endsWith("expired") ? "expired" : "payment_failed";
+    const order = books.markOrderPaymentFailed(session.metadata.order_id, session.id, status);
+    return { matched: true, accepted: Boolean(order) };
+  }
+  if (["charge.dispute.created", "charge.dispute.funds_withdrawn", "charge.dispute.closed", "charge.dispute.funds_reinstated"].includes(event.type)) {
+    const dispute = event.data.object;
+    const paymentIntentId = stripeObjectId(typeof dispute.payment_intent === "string" ? dispute.payment_intent : dispute.payment_intent?.id, "pi");
+    const status = ["charge.dispute.created", "charge.dispute.funds_withdrawn"].includes(event.type)
+      ? "disputed"
+      : event.type === "charge.dispute.funds_reinstated" || dispute.status === "won"
+        ? "paid"
+        : dispute.status === "lost" ? "dispute_lost" : "disputed";
+    const order = books.markOrderDisputed(paymentIntentId, status);
+    return { matched: Boolean(order), accepted: Boolean(order) };
+  }
   return { matched: false };
 }
 

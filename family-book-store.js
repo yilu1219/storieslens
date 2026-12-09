@@ -333,7 +333,7 @@ function createFamilyBookStore({ root } = {}) {
   function markOrderPaid(orderId, { sessionId, grantToken, paymentIntentId } = {}) {
     const order = loadOrder(orderId);
     if (!order) return null;
-    if (order.status === "refunded") return null;
+    if (["refunded", "disputed", "dispute_lost"].includes(order.status)) return null;
     if (grantToken && grantToken !== order.grantToken) return null;
     if (sessionId && order.stripeSessionId && order.stripeSessionId !== sessionId) return null;
     order.paid = true;
@@ -344,18 +344,35 @@ function createFamilyBookStore({ root } = {}) {
     return publicOrder(saveOrder(order));
   }
 
-  function markOrderRefunded(paymentIntentId) {
+  function updateOrderByPaymentIntent(paymentIntentId, update) {
     const id = stripeObjectId(paymentIntentId, "pi");
     if (!id) return null;
     const index = readIndex();
     for (const orderId of Object.keys(index.orders || {})) {
       const order = loadOrder(orderId);
       if (order?.stripePaymentIntentId !== id) continue;
-      order.paid = false;
-      order.status = "refunded";
+      if (order.status === "refunded") return publicOrder(order);
+      Object.assign(order, update);
       return publicOrder(saveOrder(order));
     }
     return null;
+  }
+
+  function markOrderRefunded(paymentIntentId) {
+    return updateOrderByPaymentIntent(paymentIntentId, { paid: false, status: "refunded" });
+  }
+
+  function markOrderDisputed(paymentIntentId, status) {
+    if (!["disputed", "paid", "dispute_lost"].includes(status)) return null;
+    return updateOrderByPaymentIntent(paymentIntentId, { paid: status === "paid", status });
+  }
+
+  function markOrderPaymentFailed(orderId, sessionId, status) {
+    if (!["expired", "payment_failed"].includes(status)) return null;
+    const order = loadOrder(orderId);
+    if (!order || order.paid || order.stripeSessionId !== sessionId) return null;
+    order.status = status;
+    return publicOrder(saveOrder(order));
   }
 
   function getEntitlement({ orderId, grantToken, sessionId }) {
@@ -417,6 +434,8 @@ function createFamilyBookStore({ root } = {}) {
     loadOrder,
     markDeliveryEmailSent,
     markOrderPaid,
+    markOrderDisputed,
+    markOrderPaymentFailed,
     markOrderRefunded,
     paidOrderForDownload,
     publicOrder,
