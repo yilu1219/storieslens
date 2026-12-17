@@ -1,0 +1,6 @@
+{
+  "appid": "touristappid",
+  "projectname": "StoriesLens",
+  "miniprogramRoot": "./",
+  "compileType": "miniprogram"
+}

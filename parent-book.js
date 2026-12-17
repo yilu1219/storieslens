@@ -685,6 +685,7 @@
   };
   const guided = { stage: "review", index: 0, approved: new Map(), suggestion: "" };
   const CHECKOUT_HANDOFF_KEY = "storieslens_family_book_checkout_return";
+  const WECHAT_CHECKOUT_KEY = "storieslens_family_book_wechat_order";
   let pendingCheckout = null;
   const pendingCheckouts = new Map();
   let checkoutVerifyTimer = null;
@@ -2226,10 +2227,30 @@
       els.payNote.textContent = state.locale === "zh" ? (state.pricing.noticeZh || "") : state.pricing.checkoutConfigured ? (state.pricing.noticeEn || "") : "Checkout is not connected yet. The free book preview is available; paid PDF and print orders are not.";
       els.payNote.hidden = false;
     }
-    const configured = state.pricing?.checkoutConfigured === true;
+    const configured = state.pricing?.stripeCheckoutConfigured === true
+      || (isWeChat() && state.pricing?.wechatPay?.serviceReady === true);
     if (els.buyDigital) els.buyDigital.disabled = !configured;
     if (els.buyPrint) els.buyPrint.disabled = !configured;
+    if (isWeChat() && state.pricing?.wechatPay?.serviceReady) {
+      void window.StoriesLensWechatBook?.prepare().catch(() => {});
+    }
     await refreshEntitlement();
+  }
+
+  async function saveBookForWechatCheckout() {
+    if (!state.pages.length) throw new Error("请先完成整本书预览。 / Finish the book preview first.");
+    const response = await fetch("/api/family-book/shares", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        kind: "family-source", parentConsent: true, title: bookTitle(), childName: childName(),
+        authorName: authorName(), authorIntro: authorIntro(), language: state.locale,
+        pages: state.pages.map((imageDataUrl) => ({ imageDataUrl }))
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.share?.token) throw new Error(result.error || "Unable to save the book for checkout.");
+    return result.share.token;
   }
 
   function contactPayload() {
@@ -2293,9 +2314,10 @@
         return setStatus(t("shipping-required"), true);
       }
     }
+    const useWechat = isWeChat() && state.pricing?.wechatPay?.serviceReady === true;
     // Keep the uploaded pages in this tab while Stripe handles payment in another.
     // Open synchronously with the click so popup blockers do not intercept the async result.
-    const preserveBook = state.locale === "en";
+    const preserveBook = state.locale === "en" && !useWechat;
     const checkoutTab = preserveBook ? window.open("", "_blank") : null;
     if (checkoutTab) {
       checkoutTab.document.title = "Opening secure checkout…";
@@ -2303,6 +2325,19 @@
     }
     setStatus(t("checkout-working"));
     try {
+      if (useWechat) {
+        const shareToken = await saveBookForWechatCheckout();
+        const result = await window.StoriesLensWechatBook.createCheckout({
+          offerId: selectedOffer, shareToken, adultConfirmed: true, contact: contactPayload(),
+          shipping: isPrint ? shippingPayload() : undefined, locale: state.locale
+        });
+        pendingCheckout = { orderId: result.orderId, grantToken: result.claimToken };
+        try { sessionStorage.setItem(WECHAT_CHECKOUT_KEY, JSON.stringify(pendingCheckout)); } catch (_error) {}
+        const bridgeSuccess = await window.StoriesLensWechatBook.requestPayment(result.paymentParams);
+        setStatus(bridgeSuccess ? "正在核验微信支付…" : "付款尚未完成。你可以稍后重试。", !bridgeSuccess);
+        verifyPendingCheckout();
+        return;
+      }
       const response = await fetch("/api/family-book/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2349,6 +2384,10 @@
 
   async function refreshEntitlement() {
     const params = new URLSearchParams(window.location.search);
+    if (pendingCheckout?.grantToken && pendingCheckout?.orderId) {
+      params.set("order", pendingCheckout.orderId);
+      params.set("grant", pendingCheckout.grantToken);
+    }
     if (state.locale === "en" && pendingCheckout?.sessionId && pendingCheckout?.orderId) {
       params.set("session_id", pendingCheckout.sessionId);
       params.set("order", pendingCheckout.orderId);
@@ -2358,7 +2397,7 @@
       const response = await fetch(`/api/family-book/entitlement${query}`);
       const result = await response.json();
       const paid = result.paid === true && result.reason === "server_confirmed";
-      if (paid && pendingCheckout && result.order?.id === pendingCheckout.orderId) {
+      if (paid && pendingCheckout && !pendingCheckout.grantToken && result.order?.id === pendingCheckout.orderId) {
         pendingCheckouts.delete(pendingCheckout.sessionId);
         pendingCheckout = null;
       }
@@ -3293,6 +3332,10 @@
   });
 
   loadMeta();
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(WECHAT_CHECKOUT_KEY) || "null");
+    if (saved?.orderId && saved?.grantToken) pendingCheckout = saved;
+  } catch (_error) {}
   try { familyShare = JSON.parse(localStorage.getItem(FAMILY_SHARE_KEY) || "null"); } catch (_error) {}
   showFamilyShare();
   syncAvatarUi();

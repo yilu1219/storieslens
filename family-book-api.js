@@ -6,7 +6,32 @@ const { inspectParentBookRequest } = require("./parent-book-safety");
 const { mailConfigured, sendPaidBookPdf } = require("./family-book-mail");
 const { extractScanFromImage, logExtractFailure, parseImageDataUrl, unavailableMessage } = require("./pdf-craft-extract");
 const { illustrateFromReference } = require("./book-illustration");
+const { wechatConfig, exchangeOpenId, createWechatPrepay, queryWechatOrder, decryptNotification, paymentMatchesOrder } = require("./wechat-pay");
+const { safeReturnPath, readOpenId, stateCookie, readState, openIdCookie, clearStateCookie } = require("./wechat-service-session");
 const QRCode = require("qrcode");
+
+function orderIdForTradeNo(value) {
+  const id = String(value || "");
+  return /^[a-f0-9]{32}$/i.test(id) ? `${id.slice(0, 8)}-${id.slice(8, 12)}-${id.slice(12, 16)}-${id.slice(16, 20)}-${id.slice(20)}` : "";
+}
+
+function readRawBody(request, limit = 1_000_000) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    let tooLarge = false;
+    request.on("data", (chunk) => {
+      if (tooLarge) return;
+      size += chunk.length;
+      if (size > limit) {
+        tooLarge = true;
+        reject(Object.assign(new Error("Request body too large."), { statusCode: 413 }));
+      } else chunks.push(Buffer.from(chunk));
+    });
+    request.on("end", () => { if (!tooLarge) resolve(Buffer.concat(chunks).toString("utf8")); });
+    request.on("error", reject);
+  });
+}
 
 function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consumeRateLimit, publicBaseUrl, env = process.env, fetchImpl = fetch, extractScan, illustrate } = {}) {
   const books = store || createFamilyBookStore();
@@ -22,7 +47,7 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
   async function officialPdfForOrder(order, body) {
     let pages = [];
     if (order.shareToken) {
-      const share = books.getShareByToken(order.shareToken, { includePages: true });
+      const share = books.getShareByToken(order.shareToken, { includePages: true, allowExpired: true, allowPrivate: true });
       if (!share?.pages?.length) {
         throw Object.assign(new Error("The saved book for this paid order is no longer available."), { statusCode: 409, code: "book_unavailable" });
       }
@@ -47,11 +72,100 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
     response.setHeader?.("X-Robots-Tag", "noindex, nofollow, noarchive");
   }
 
+  function publicPricing() {
+    const stripe = familyCheckoutStatus(env);
+    const serviceReady = wechatConfig("service", env).ready;
+    return {
+      ...stripe,
+      stripeCheckoutConfigured: stripe.checkoutConfigured,
+      checkoutConfigured: stripe.checkoutConfigured || serviceReady,
+      wechatPay: { serviceReady, miniReady: wechatConfig("mini", env).ready },
+      noticeZh: serviceReady && !stripe.checkoutConfigured ? "在微信服务号中可由家长完成微信支付；服务器确认付款后解锁正式版。" : stripe.noticeZh,
+      noticeEn: serviceReady && !stripe.checkoutConfigured ? "A parent can pay in the WeChat service account. The official edition unlocks after server verification." : stripe.noticeEn
+    };
+  }
+
   async function handle(request, response, requestUrl) {
     const pathName = requestUrl.pathname;
 
+    if (pathName === "/api/family-book/wechat/session" && request.method === "GET") {
+      const config = wechatConfig("service", env);
+      sendJson(response, 200, { ready: config.ready, authenticated: config.ready && Boolean(readOpenId(request, config.cookieSecret)) });
+      return true;
+    }
+
+    if (pathName === "/api/family-book/wechat/oauth/start" && request.method === "GET") {
+      const config = wechatConfig("service", env);
+      if (!config.ready) {
+        sendJson(response, 503, { code: "WECHAT_PAY_NOT_CONFIGURED", error: "WeChat Pay is not connected yet." });
+        return true;
+      }
+      const next = safeReturnPath(requestUrl.searchParams.get("next"));
+      if (readOpenId(request, config.cookieSecret)) {
+        response.writeHead(302, { Location: next, "Cache-Control": "no-store" });
+        response.end();
+        return true;
+      }
+      const state = stateCookie(next, config.cookieSecret);
+      const callback = `${config.origin}/api/family-book/wechat/oauth/callback`;
+      const authorize = new URL("https://open.weixin.qq.com/connect/oauth2/authorize");
+      authorize.search = new URLSearchParams({ appid: config.appId, redirect_uri: callback, response_type: "code", scope: "snsapi_base", state: state.state }).toString();
+      authorize.hash = "wechat_redirect";
+      response.writeHead(302, { Location: authorize.href, "Set-Cookie": state.header, "Cache-Control": "no-store" });
+      response.end();
+      return true;
+    }
+
+    if (pathName === "/api/family-book/wechat/oauth/callback" && request.method === "GET") {
+      const config = wechatConfig("service", env);
+      const next = readState(request, requestUrl.searchParams.get("state"), config.cookieSecret);
+      if (!config.ready || !next) {
+        sendJson(response, 400, { code: "WECHAT_OAUTH_STATE_INVALID", error: "WeChat authorization expired. Please reopen the book page." });
+        return true;
+      }
+      try {
+        const openId = await exchangeOpenId("service", requestUrl.searchParams.get("code"), config, fetchImpl);
+        response.writeHead(302, { Location: next, "Set-Cookie": [openIdCookie(openId, config.cookieSecret), clearStateCookie], "Cache-Control": "no-store" });
+        response.end();
+      } catch (error) {
+        sendJson(response, error.statusCode || 502, { code: error.code || "WECHAT_AUTH_FAILED", error: error.message });
+      }
+      return true;
+    }
+
+    if (pathName === "/api/family-book/wechat/notify" && request.method === "POST") {
+      try {
+        const config = [wechatConfig("service", env), wechatConfig("mini", env)].find((item) => item.configured);
+        if (!config) throw Object.assign(new Error("WeChat Pay is not connected yet."), { statusCode: 503 });
+        const rawBody = await readRawBody(request);
+        const notice = decryptNotification(rawBody, request.headers, config);
+        const data = notice.data;
+        const orderId = orderIdForTradeNo(data.out_trade_no);
+        const order = orderId ? books.loadOrder(orderId) : null;
+        if (!order?.wechat) throw Object.assign(new Error("Unknown WeChat Pay order."), { statusCode: 400 });
+        const orderConfig = [wechatConfig("service", env), wechatConfig("mini", env)].find((item) => item.appId === order.wechat.appId && item.configured);
+        if (!orderConfig) throw Object.assign(new Error("Unknown WeChat Pay AppID."), { statusCode: 400 });
+        if (notice.type === "TRANSACTION.SUCCESS") {
+          if (!paymentMatchesOrder(data, order, orderConfig)) throw Object.assign(new Error("WeChat Pay order does not match."), { statusCode: 400 });
+          books.markOrderPaid(orderId, { wechatTradeNo: order.wechat.tradeNo, wechatTransactionId: data.transaction_id });
+        } else {
+          const offer = getFamilyBookOffer(order.offerId);
+          if (data.mchid !== orderConfig.merchantId || data.out_trade_no !== order.wechat.tradeNo
+            || data.transaction_id !== order.wechat.transactionId || data.refund_status !== "SUCCESS"
+            || data.amount?.total !== offer.amountMinorCny) {
+            throw Object.assign(new Error("WeChat Pay refund does not match."), { statusCode: 400 });
+          }
+          if (data.amount?.refund === offer.amountMinorCny) books.markWechatRefunded(orderId, data.transaction_id);
+        }
+        sendJson(response, 200, { code: "SUCCESS", message: "成功" });
+      } catch (error) {
+        sendJson(response, error.statusCode || 400, { code: "FAIL", message: "WeChat Pay notification was not verified." });
+      }
+      return true;
+    }
+
     if (pathName === "/api/family-book/pricing" && request.method === "GET") {
-      sendJson(response, 200, familyCheckoutStatus());
+      sendJson(response, 200, publicPricing());
       return true;
     }
 
@@ -161,15 +275,23 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
           share,
           sharePath,
           codePath,
-          shareUrl,
+          shareUrl: share.kind === "family-source" ? "" : shareUrl,
           qrDataUrl: share.kind === "family-preview" ? await QRCode.toDataURL(shareUrl, { margin: 2, width: 256 }) : "",
-          codeUrl: origin ? `${origin}${codePath}` : codePath,
+          codeUrl: share.kind === "family-source" ? "" : origin ? `${origin}${codePath}` : codePath,
           noticeZh: "这是一条私密链接，不会出现在公开目录或搜索结果里。任何拿到链接的人都可以预览这本书。",
           noticeEn: "This is a private link. It is not listed publicly or submitted to search. Anyone with the link can preview the book."
         });
       } catch (error) {
         sendJson(response, error.statusCode || 400, { error: error.message || "share_failed", reasonCode: error.reasonCode || error.message });
       }
+      return true;
+    }
+
+    const pageMatch = pathName.match(/^\/api\/family-book\/shares\/([a-f0-9]+)\/pages\/(\d{1,2})$/i);
+    if (pageMatch && request.method === "GET") {
+      noIndex(response);
+      const page = books.getSharePageByToken(pageMatch[1], Number(pageMatch[2]));
+      sendJson(response, page ? 200 : 404, page ? { page, robots: "noindex" } : { error: "This private book page was not found." });
       return true;
     }
 
@@ -182,7 +304,7 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
     }
     if (shareMatch && request.method === "GET") {
       noIndex(response);
-      const share = books.getShareByToken(shareMatch[1], { includePages: true });
+      const share = books.getShareByToken(shareMatch[1], { includePages: requestUrl.searchParams.get("meta") !== "1" });
       if (!share) {
         sendJson(response, 404, { error: "This private book link was not found or has expired." });
         return true;
@@ -194,12 +316,42 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
     const codeMatch = pathName.match(/^\/api\/family-book\/codes\/([A-Z0-9]{6,12})$/i);
     if (codeMatch && request.method === "GET") {
       noIndex(response);
-      const share = books.getShareByCode(codeMatch[1], { includePages: true });
+      const share = books.getShareByCode(codeMatch[1], { includePages: requestUrl.searchParams.get("meta") !== "1" });
       if (!share) {
         sendJson(response, 404, { error: "This private book code was not found or has expired." });
         return true;
       }
       sendJson(response, 200, { share, robots: "noindex" });
+      return true;
+    }
+
+    if (pathName === "/api/family-book/wechat/checkout" && request.method === "POST") {
+      if (consumeRateLimit && !consumeRateLimit(request, response, { bucket: "family-book-wechat-checkout", limit: 8, windowMs: 60 * 60 * 1000 })) return true;
+      try {
+        const body = await readJsonBody(request, 40_000);
+        const channel = body.channel === "service" ? "service" : body.channel === "mini" ? "mini" : "";
+        const config = wechatConfig(channel, env);
+        if (!config.ready) throw Object.assign(new Error("WeChat Pay is not connected yet."), { statusCode: 503, code: "WECHAT_PAY_NOT_CONFIGURED" });
+        if (body.adultConfirmed !== true) throw Object.assign(new Error("An adult must confirm this purchase."), { statusCode: 400, code: "adult_confirmation_required" });
+        const offer = getFamilyBookOffer(body.offerId);
+        if (!offer) throw Object.assign(new Error("Choose a book edition."), { statusCode: 400 });
+        if (channel === "mini" && (!body.shareToken || !books.getShareByToken(body.shareToken))) {
+          throw Object.assign(new Error("Save the book before checkout."), { statusCode: 400, code: "book_required" });
+        }
+        const openId = channel === "service"
+          ? readOpenId(request, config.cookieSecret)
+          : await exchangeOpenId("mini", body.loginCode, config, fetchImpl);
+        if (!openId) throw Object.assign(new Error("Open this page through the StoriesLens service account before checkout."), { statusCode: 401, code: "WECHAT_AUTH_REQUIRED" });
+        const order = books.createOrder({
+          offerId: offer.id, shareToken: body.shareToken, contact: body.contact, shipping: body.shipping,
+          adultConfirmed: true, locale: body.locale
+        });
+        books.attachWechatPayment(order.id, { appId: config.appId, openId });
+        const paymentParams = await createWechatPrepay(books.loadOrder(order.id), openId, config, fetchImpl);
+        sendJson(response, 201, { orderId: order.id, claimToken: books.loadOrder(order.id).grantToken, paymentParams, paid: false });
+      } catch (error) {
+        sendJson(response, error.statusCode || 502, { code: error.code || "WECHAT_CHECKOUT_FAILED", error: error.message || "WeChat Pay could not be opened.", paid: false });
+      }
       return true;
     }
 
@@ -260,14 +412,27 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
         return true;
       }
       let entitlement = orderId ? books.getEntitlement({ orderId, grantToken, sessionId }) : { paid: false, reason: "order_required" };
+      const wechatOrder = grantToken && orderId ? books.loadOrder(orderId) : null;
+      if (!entitlement.paid && wechatOrder?.wechat && entitlement.reason === "awaiting_payment") {
+        try {
+          const config = [wechatConfig("service", env), wechatConfig("mini", env)].find((item) => item.configured && item.appId === wechatOrder.wechat.appId);
+          if (config) {
+            const payment = await queryWechatOrder(wechatOrder, config, fetchImpl);
+            if (paymentMatchesOrder(payment, wechatOrder, config)) {
+              books.markOrderPaid(orderId, { wechatTradeNo: wechatOrder.wechat.tradeNo, wechatTransactionId: payment.transaction_id });
+              entitlement = books.getEntitlement({ orderId, grantToken });
+            }
+          }
+        } catch {}
+      }
       if (!entitlement.paid && sessionId) {
         try {
           const session = await retrieveStripeCheckoutSession({ sessionId });
-          const matchedOrder = session.orderId ? books.getEntitlement({ orderId: session.orderId, sessionId: session.id }).order : null;
+          const matchedOrder = session.orderId ? books.loadOrder(session.orderId) : null;
           if (familyPaymentMatchesOrder(session, matchedOrder)) {
             books.attachStripeSession(session.orderId, session.id);
             entitlement = books.markOrderPaid(session.orderId, { sessionId: session.id, paymentIntentId: session.paymentIntentId })
-              ? books.getEntitlement({ orderId: session.orderId })
+              ? books.getEntitlement({ orderId: session.orderId, sessionId: session.id })
               : entitlement;
           }
         } catch (error) {

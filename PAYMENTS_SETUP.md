@@ -1,5 +1,25 @@
 # StoriesLens 收款上线手册
 
+## 国内微信双入口（服务号 + 小程序）
+
+开发顺序：先让已认证服务号在现有手机网页中使用 JSAPI 支付，再让已认证小程序调用同一套 StoriesLens 订单和微信支付 API。两端分别有 AppID，均需与收款商户号绑定；不要复制作品库、价格表或付款后权益。JSAPI 与小程序支付共用微信支付的下单接口，但前端调起方式不同。普通手机浏览器中的微信 H5 支付是另一项产品权限和域名审核，不要在微信内置浏览器里用 H5 支付代替 JSAPI。
+
+原有收款路径只有 Stripe 结账：`/api/family-book/checkout` 创建 Stripe Session，`/api/stripe/webhook` 验签后解锁 PDF；`/api/auth/wechat` 仍返回未实现。新增的微信支付代码还没有商户凭证和真机交易验证，所以页面不得显示“微信支付已开通”。
+
+本地开发现已加入微信支付的服务端接点、服务号网页支付按钮和小程序私密书预览/电子版付款客户端；开关 `WECHAT_PAY_ENABLED=false` 时新付款入口保持关闭，既有订单的验签通知和查单仍可继续处理。小程序首版只接已有的私密班级书或家庭书，书的创建与 AI 逐页导读仍在现有网页完成。网页付款前会把未加水印的成书页保存为仅订单可读取的私密书源；公开预览继续使用带水印页面。`wechat-mini/project.config.json` 中的游客 AppID 仅供导入项目，发布前须换成获认证的真实小程序 AppID。真实收款仍需完成商户配置、域名审核和真机付款/退款验证，不能仅凭代码上线。
+
+生产变量名称在 `.env.example`：`WECHAT_SERVICE_APP_ID`、`WECHAT_SERVICE_APP_SECRET`、`WECHAT_MINI_APP_ID`、`WECHAT_MINI_APP_SECRET`、`WECHAT_PAY_MCH_ID`、`WECHAT_PAY_CERT_SERIAL`、`WECHAT_PAY_PRIVATE_KEY`、`WECHAT_PAY_PUBLIC_KEY_ID`、`WECHAT_PAY_PUBLIC_KEY`、`WECHAT_PAY_API_V3_KEY`、`WECHAT_OAUTH_COOKIE_SECRET`。设置后仍保持 `WECHAT_PAY_ENABLED=false`，通过真机验收后才打开。不要在聊天里发密钥或私钥。
+
+接入时按以下顺序完成，密钥只放服务器环境变量，不提交 Git：
+
+1. 核实商户号、服务号和小程序的认证与绑定状态，并开通 JSAPI/小程序支付权限；配置服务号网页授权域名、JSAPI 支付授权目录和公网回调地址。
+2. 服务端分别用公众号网页授权码、小程序 `wx.login` 临时代码向微信换取当前 AppID 的 `openid`；浏览器或小程序不得自行提交未经验证的 `openid` 作为付款身份。
+3. 两端都先创建 StoriesLens 成人订单，金额仅从服务器的固定商品表读取；用对应 AppID 下单，返回短时有效的支付调起参数。
+4. 下单 API 响应须验签，但预支付成功不能解锁内容。只有支付成功回调通过微信支付公钥验签和 APIv3 密钥解密，或查单响应通过验签，且商户号、AppID、订单号、金额、币种、交易状态均匹配，才解锁无水印 PDF。回调须幂等；用户返回页面时查单，全额退款后撤销此书的下载权益。电影点数尚未接入微信支付。
+5. 在独立测试环境用真实小额订单分别走通服务号、小程序的成功、取消、重复通知、退款与 PDF 交付，再对家长开放。确认小程序交易类目及订单发货管理符合微信平台要求。未成年人只创作和预览，付款由成人完成。
+
+微信官方文档：[JSAPI 接入准备](https://pay.wechatpay.cn/doc/v3/merchant/4015423216)、[小程序支付接入准备](https://pay.wechatpay.cn/doc/v3/merchant/4015459512)、[AppID 绑定](https://pay.wechatpay.cn/doc/v3/merchant/4013287246)、[APIv3 验签](https://pay.wechatpay.cn/doc/v3/merchant/4012365342)。
+
 ## 当前结论
 
 首发采用 Stripe 官方 Checkout Sessions API，不在 StoriesLens 页面里处理银行卡信息。网站服务器为每位已登录的成人账户创建独立订单和 Stripe Checkout Session；正式环境只接受后台配置的固定 Stripe Price ID。只有 Stripe 官方 webhook 通过原始请求签名验证，且账户、套餐、固定价格、金额、币种、Stripe Customer 和运行模式全部匹配后，才自动发放额度。成功页本身永远不能发额度。

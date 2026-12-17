@@ -1,0 +1,9 @@
+{
+  "pages": ["pages/book/book"],
+  "window": {
+    "navigationBarTitleText": "StoriesLens",
+    "navigationBarBackgroundColor": "#f5f1ea",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5f1ea"
+  }
+}
