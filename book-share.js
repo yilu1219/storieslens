@@ -2,6 +2,7 @@
   "use strict";
 
   const LOCALE_KEY = "storieslens_locale";
+  const WECHAT_CHECKOUT_KEY = "storieslens_shared_book_wechat_order";
   const copy = {
     zh: {
       "brand-sub": "家长预览",
@@ -229,9 +230,13 @@
       state.pricing = { checkoutConfigured: false, noticeZh: "", noticeEn: "" };
     }
     if (els.payNote) els.payNote.textContent = state.locale === "zh" ? state.pricing.noticeZh : state.pricing.noticeEn;
-    const configured = state.pricing.checkoutConfigured === true;
+    const configured = state.pricing.stripeCheckoutConfigured === true
+      || (window.StoriesLensWechatBook?.inWeChat() && state.pricing.wechatPay?.serviceReady === true);
     if (els.buyDigital) els.buyDigital.disabled = !configured;
     if (els.buyPrint) els.buyPrint.disabled = !configured;
+    if (window.StoriesLensWechatBook?.inWeChat() && state.pricing.wechatPay?.serviceReady) {
+      void window.StoriesLensWechatBook.prepare().catch(() => {});
+    }
   }
 
   function selectedPrintOfferId() {
@@ -261,7 +266,15 @@
   }
 
   async function refreshEntitlement() {
-    const query = location.search || "";
+    const params = new URLSearchParams(location.search);
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(WECHAT_CHECKOUT_KEY) || "null");
+      if (saved?.shareToken === state.share?.token && saved.orderId && saved.grantToken) {
+        params.set("order", saved.orderId);
+        params.set("grant", saved.grantToken);
+      }
+    } catch (_error) {}
+    const query = params.toString() ? `?${params}` : "";
     const response = await fetch(`/api/family-book/entitlement${query}`);
     const result = await response.json().catch(() => ({ paid: false }));
     const paid = result.paid === true && result.reason === "server_confirmed";
@@ -307,6 +320,26 @@
     }
     setStatus(t("checkout-working"));
     const returnPath = `/book-share?t=${encodeURIComponent(state.share.token)}`;
+    if (window.StoriesLensWechatBook?.inWeChat() && state.pricing?.wechatPay?.serviceReady) {
+      try {
+        const result = await window.StoriesLensWechatBook.createCheckout({
+          offerId: selectedOffer, shareToken: state.share.token, adultConfirmed: true,
+          contact: { name: shipping.name, email: els.contactEmail.value.trim(), phone: shipping.phone },
+          shipping: isPrint ? shipping : undefined, locale: state.locale
+        });
+        sessionStorage.setItem(WECHAT_CHECKOUT_KEY, JSON.stringify({ shareToken: state.share.token, orderId: result.orderId, grantToken: result.claimToken }));
+        const bridgeSuccess = await window.StoriesLensWechatBook.requestPayment(result.paymentParams);
+        if (!bridgeSuccess) return setStatus(t("unpaid"), true);
+        for (let attempt = 0; attempt < 10; attempt += 1) {
+          await refreshEntitlement();
+          if (state.entitlement.paid) return setStatus(state.entitlement.kind === "print" ? printStatusCopy(state.entitlement.cover) : t("pay-unlocked-digital"));
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+        }
+        return setStatus(t("unpaid"), true);
+      } catch (error) {
+        return setStatus(error.message || t("unpaid"), true);
+      }
+    }
     const response = await fetch("/api/family-book/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

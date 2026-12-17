@@ -194,10 +194,10 @@ test("English manuscript flow requires page confirmation before PDF, checkout, s
   assert.match(js, /guided_book_page_confirmed/);
 });
 
-test("English book checkout preserves the current tab and verifies the return in that tab", () => {
+test("English Stripe checkout preserves the current tab and verifies the return in that tab", () => {
   const js = read("parent-book.js");
   const checkout = js.slice(js.indexOf("async function startCheckout"), js.indexOf("async function refreshEntitlement"));
-  assert.match(checkout, /const preserveBook = state\.locale === "en";[\s\S]*const checkoutTab = preserveBook \? window\.open\("", "_blank"\) : null/);
+  assert.match(checkout, /const preserveBook = state\.locale === "en" && !useWechat;[\s\S]*const checkoutTab = preserveBook \? window\.open\("", "_blank"\) : null/);
   assert(checkout.indexOf("window.open") < checkout.indexOf("await fetch"));
   assert.match(checkout, /pendingCheckout = \{ sessionId: result\.sessionId, orderId: result\.orderId \}/);
   assert.match(checkout, /checkoutTab\.location\.replace\(url\.href\)/);
