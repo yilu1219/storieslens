@@ -193,7 +193,7 @@ test("co-create film routes and homepage CTA are wired, without breaking parent 
   assert.match(js, /MicroMessenger/);
   assert.doesNotMatch(js, /yu-mentor\.js/);
   assert.doesNotMatch(html + js, /fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr|unpkg\.com/);
-  assert.match(index, /href="start\.html\?mode=squad&amp;storyLang=en&amp;uiLang=en&amp;output=book"/);
+  assert.match(index, /href="start\.html\?mode=squad&amp;storyLang=en&amp;uiLang=en&amp;output=film"/);
   assert.match(index, /data-audience="together-primary"/);
   assert.match(index, /href="\/photos-to-ebook\?locale=en#artwork-upload-start"/);
   assert.match(index, /href="teacher-book\?locale=en"/);

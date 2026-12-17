@@ -663,6 +663,8 @@ label.field input, label.field select {
 
 /* The English book path opens with the finished work and the upload action. */
 .real-book-case { display: none; }
+.new-story-entry { display: none; }
+html[lang="zh-CN"] .guided-book, html[lang="zh-CN"] .film-pack-link { display: none; }
 html[lang="zh-CN"] .book-details > summary,
 html[lang="zh-CN"] .book-edit > summary,
 html[lang="zh-CN"] .book-assistant > summary,
@@ -685,6 +687,7 @@ html[lang="en"] summary span { color: var(--muted); font-weight: 500; }
 html[lang="en"] .book-details[open] > summary { padding-bottom: 18px; }
 html[lang="en"] .book-details .fields { padding: 0 0 18px; }
 html[lang="en"] .book-details .kicker { display: none; }
+html[lang="en"] .new-story-entry { display: inline-block; margin-top: 18px; color: var(--leaf-deep); font-size: 13px; font-weight: 700; text-underline-offset: 3px; }
 html[lang="en"] .upload-start { margin: 0; padding: 0; background: none; color: var(--ink); font: 500 clamp(22px,4vw,30px)/1.2 var(--serif); }
 html[lang="en"] .upload-row { margin-top: 15px; }
 html[lang="en"] .upload-btn { border: 1px solid #254e45; border-radius: 8px; background: #173f35; color: #fff; }
@@ -709,6 +712,50 @@ html[lang="en"] .book-edit h3, html[lang="en"] .book-assistant h3,
 html[lang="en"] .suggest-card h3, html[lang="en"] .family-share-details h2 { display: none; }
 html[lang="en"] .film-extras { margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
 html[lang="en"] .film-extras .card { box-shadow: none; }
+html[lang="en"] .film-pack-link { display: block; width: fit-content; padding: 13px 16px; color: var(--leaf-deep); text-decoration: none; }
+html[lang="en"] .guided-book { margin-bottom: 18px; padding: clamp(18px,4vw,26px); border: 1px solid var(--line); border-radius: 16px; background: #f7f5ef; }
+html[lang="en"] .guided-book h3 { margin: 4px 0 8px; font: 400 clamp(26px,5vw,34px)/1.15 var(--serif); }
+html[lang="en"] .guided-step { margin: 0; color: var(--leaf-deep); font-size: 11px; font-weight: 800; letter-spacing: .15em; }
+html[lang="en"] .guided-help { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+html[lang="en"] .guided-book label.field { margin-top: 10px; }
+html[lang="en"] .guided-book textarea { width: 100%; min-height: 120px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; line-height: 1.55; resize: vertical; }
+html[lang="en"] .guided-picture-only { display: flex; gap: 9px; align-items: center; margin-top: 12px; font-size: 13px; }
+html[lang="en"] .guided-picture-only input { width: 18px; height: 18px; }
+html[lang="en"] .guided-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 18px; }
+html[lang="en"] .guided-actions button { min-width: 0; border-radius: 9px; }
+html[lang="en"] .guided-feedback { min-height: 20px; margin: 12px 0 0; color: var(--leaf-deep); font-size: 13px; }
+html[lang="en"] .guided-ai-note { margin: 10px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+html[lang="en"] .guided-yu { margin-top: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+html[lang="en"] .guided-yu > p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
+html[lang="en"] .guided-comparison { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+html[lang="en"] .guided-comparison > div { min-width: 0; padding: 12px; background: #f7f5ef; }
+html[lang="en"] .guided-comparison small { color: var(--leaf-deep); font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+html[lang="en"] .guided-comparison p { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.5; }
+html[lang="en"] .guided-gallery { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+html[lang="en"] .guided-gallery figure { min-width: 0; margin: 0; padding: 8px; border: 1px solid var(--line); background: #fff; }
+html[lang="en"] .guided-gallery img { display: block; width: 100%; aspect-ratio: 154 / 216; object-fit: contain; }
+html[lang="en"] .guided-gallery figcaption { margin-top: 6px; color: var(--muted); font-size: 11px; text-align: center; }
+html[lang="en"] .guided-author-optional { margin-top: 16px; border-top: 1px solid var(--line); }
+html[lang="en"] .guided-author-optional > summary { padding: 14px 0; cursor: pointer; color: var(--leaf-deep); font-size: 13px; font-weight: 700; }
+html[lang="en"] .guided-author-optional > .fields { padding-bottom: 10px; }
+html[lang="en"] .preview-stage > .actions, html[lang="en"] .preview-stage > [data-reading-card] { display: none; }
+html[lang="en"] .preview-stage[data-guide-stage]:not([data-guide-stage="book"]) > .book-edit,
+html[lang="en"] .preview-stage[data-guide-stage]:not([data-guide-stage="book"]) > .book-assistant,
+html[lang="en"] .preview-stage[data-guide-stage]:not([data-guide-stage="book"]) > [data-suggest-card],
+html[lang="en"] .preview-stage[data-guide-stage]:not([data-guide-stage="book"]) > .film-extras,
+html[lang="en"] .preview-stage[data-guide-stage]:not([data-guide-stage="book"]) > [data-i18n="preview-pdf-note"] { display: none; }
+html[lang="en"] .preview-stage[data-guide-stage] > .page-editor-note,
+html[lang="en"] .preview-stage[data-guide-stage="review"] > .proof-banner,
+html[lang="en"] .preview-stage[data-guide-stage="review"] .page-editor { display: none; }
+html[lang="en"] .preview-stage[data-guide-stage="review"][data-guide-proof="open"] > .proof-banner { display: block; }
+html[lang="en"] .preview-stage[data-guide-stage="review"] .book-frame.is-editing > [data-page-image] { visibility: visible; }
+html[lang="en"] .preview-stage[data-guide-stage="author"] > .book-frame,
+html[lang="en"] .preview-stage[data-guide-stage="book"] > .book-frame,
+html[lang="en"] .preview-stage[data-guide-stage="author"] > .pager,
+html[lang="en"] .preview-stage[data-guide-stage="book"] > .pager,
+html[lang="en"] .preview-stage[data-guide-stage="author"] > .proof-banner,
+html[lang="en"] .preview-stage[data-guide-stage="book"] > .proof-banner,
+html[lang="en"] .preview-stage[data-guide-stage="review"] > .pager { display: none; }
 html[lang="en"] .official-path, html[lang="en"] .price-grid > .price-card:first-child,
 html[lang="en"] .price-card .pay-steps { display: none; }
 html[lang="en"] .price-grid { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
@@ -728,4 +775,7 @@ html[lang="en"] .print-options[open] > summary { border-color: var(--leaf-deep);
   html[lang="en"] .price-grid { grid-template-columns: 1fr; }
   html[lang="en"] .real-book-case-heading { display: grid; gap: 4px; }
   html[lang="en"] .real-book-case img { height: 190px; }
+  html[lang="en"] .guided-gallery { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  html[lang="en"] .guided-actions { grid-template-columns: 1fr; }
+  html[lang="en"] .guided-comparison { grid-template-columns: 1fr; }
 }

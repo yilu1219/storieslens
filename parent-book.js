@@ -523,6 +523,37 @@
     childName: document.querySelector("[data-child-name]"),
     authorName: document.querySelector("[data-author-name]"),
     authorIntro: document.querySelector("[data-author-intro]"),
+    avatarPanel: document.querySelector("[data-avatar-panel]"),
+    guidedBook: document.querySelector("[data-guided-book]"),
+    guidedStep: document.querySelector("[data-guided-step]"),
+    guidedTitle: document.querySelector("[data-guided-title]"),
+    guidedReview: document.querySelector("[data-guided-review]"),
+    guidedHelp: document.querySelector("[data-guided-help]"),
+    guidedText: document.querySelector("[data-guided-text]"),
+    guidedPictureOnly: document.querySelector("[data-guided-picture-only]"),
+    guidedRead: document.querySelector("[data-guided-read]"),
+    guidedCheck: document.querySelector("[data-guided-check]"),
+    guidedYu: document.querySelector("[data-guided-yu]"),
+    guidedYuComment: document.querySelector("[data-guided-yu-comment]"),
+    guidedYuBefore: document.querySelector("[data-guided-yu-before]"),
+    guidedYuAfter: document.querySelector("[data-guided-yu-after]"),
+    guidedYuKeep: document.querySelector("[data-guided-yu-keep]"),
+    guidedYuUse: document.querySelector("[data-guided-yu-use]"),
+    guidedBack: document.querySelector("[data-guided-back]"),
+    guidedKeep: document.querySelector("[data-guided-keep]"),
+    guidedSave: document.querySelector("[data-guided-save]"),
+    guidedFeedback: document.querySelector("[data-guided-feedback]"),
+    guidedAuthor: document.querySelector("[data-guided-author]"),
+    guidedAuthorFields: document.querySelector("[data-guided-author-fields]"),
+    guidedAuthorOptionalFields: document.querySelector("[data-guided-author-optional-fields]"),
+    guidedAuthorBack: document.querySelector("[data-guided-author-back]"),
+    guidedAuthorFeedback: document.querySelector("[data-guided-author-feedback]"),
+    guidedFinish: document.querySelector("[data-guided-finish]"),
+    guidedPages: document.querySelector("[data-guided-book-pages]"),
+    guidedGallery: document.querySelector("[data-guided-gallery]"),
+    guidedReviewAgain: document.querySelector("[data-guided-review-again]"),
+    guidedDownload: document.querySelector("[data-guided-download]"),
+    guidedFilm: document.querySelector("[data-guided-film]"),
     introTemplates: document.querySelector("[data-intro-templates]"),
     suggestCard: document.querySelector("[data-suggest-card]"),
     suggestText: document.querySelector("[data-suggest-text]"),
@@ -652,6 +683,14 @@
     readingApproval: null,
     yuOffer: null
   };
+  const guided = { stage: "review", index: 0, approved: new Map(), suggestion: "" };
+  const CHECKOUT_HANDOFF_KEY = "storieslens_family_book_checkout_return";
+  let pendingCheckout = null;
+  const pendingCheckouts = new Map();
+  let checkoutVerifyTimer = null;
+  let checkoutVerifying = false;
+  const authorNodes = [els.title.closest("label.field"), els.authorName.closest("label.field"), els.authorIntro.closest("div.field"), els.avatarPanel];
+  const authorHomes = authorNodes.map((node) => ({ node, parent: node.parentNode, next: node.nextSibling }));
   let familyShare = null;
   let pageProof = null;
 
@@ -799,6 +838,13 @@
     state.locale = next === "en" ? "en" : "zh";
     document.documentElement.lang = state.locale === "zh" ? "zh-CN" : "en";
     const english = state.locale === "en";
+    if (english) {
+      els.guidedAuthorFields.append(...authorNodes.slice(0, 2));
+      els.guidedAuthorOptionalFields.append(...authorNodes.slice(2));
+    }
+    else [...authorHomes].reverse().forEach(({ node, parent, next }) => parent.insertBefore(node, next));
+    if (els.authorName) els.authorName.autocomplete = english ? "nickname" : "name";
+    if (els.guidedBook) els.guidedBook.hidden = !english || !state.photos.length;
     if (els.priceBox) els.priceBox.hidden = english && !state.photos.length && !state.entitlement.paid;
     document.querySelectorAll("[data-book-details], [data-book-edit], [data-book-assistant], [data-suggest-card], [data-film-extras], [data-print-options], [data-family-share-section]").forEach((details) => {
       details.open = !english;
@@ -1349,6 +1395,7 @@
       if (els.bookAssistant) els.bookAssistant.hidden = true;
       if (els.bookEditFields) els.bookEditFields.replaceChildren();
       pageProof?.hideBanner();
+      renderGuided();
       return;
     }
     const stamp = (state.rebuildStamp += 1);
@@ -1401,12 +1448,15 @@
     els.previewCard.hidden = false;
     if (els.bookAssistant) els.bookAssistant.hidden = false;
     if (els.priceBox) els.priceBox.hidden = false;
+    renderGuided();
     startSuggestions();
     showReadingCheck();
     void refreshPricing();
     hideProgress();
-    pageProof?.showProofreading();
-    if (state.announcePrepare && proofAt >= 0) setStatus(t("assistant-proof-alert"));
+    if (state.locale === "en" && guided.stage !== "book") pageProof?.hideBanner();
+    else pageProof?.showProofreading();
+    if (state.locale === "en" && guided.stage !== "book") setStatus("Read and confirm the words on each page.");
+    else if (state.announcePrepare && proofAt >= 0) setStatus(t("assistant-proof-alert"));
     else if (state.noticeKey === "polish-fallback") setStatus(t("polish-fallback"));
     else setStatus(state.announcePrepare ? (prepareNotice() || t("ready")) : t("ready"));
     state.announcePrepare = false;
@@ -1541,6 +1591,7 @@
     const index = state.photos.findIndex((item) => item.id === photo.id);
     if (index < 0) return;
     state.photos[index] = photo;
+    if (!guidedConfirmed(photo)) state.readingApproval = null;
     renderThumbs();
     void rebuildBook();
   }
@@ -1559,8 +1610,125 @@
     photo.text = value;
     photo.textEdited = true;
     photo.textStatus = "parent";
+    guided.approved.delete(photo.id);
+    state.readingApproval = null;
+    saveMeta();
     renderThumbs();
-    void rebuildBook();
+    return rebuildBook();
+  }
+
+  function guidedPhotos() {
+    return state.photos.filter((photo) => !photo.manuscript);
+  }
+
+  function guidedConfirmed(photo) {
+    const approval = guided.approved.get(photo.id);
+    return Boolean(approval && approval.text === shownPhotoText(photo));
+  }
+
+  function guidedReady() {
+    const photos = guidedPhotos();
+    return photos.length > 0 && photos.every(guidedConfirmed);
+  }
+
+  function renderGuided() {
+    if (!els.guidedBook) return;
+    const english = state.locale === "en";
+    const photos = guidedPhotos();
+    els.guidedBook.hidden = !english || !state.pages.length;
+    if (!english || !state.pages.length) {
+      delete els.previewCard.dataset.guideStage;
+      return;
+    }
+    delete els.previewCard.dataset.guideProof;
+    if (guided.stage === "book" && !guidedReady()) {
+      guided.stage = "review";
+      guided.index = Math.max(0, photos.findIndex((photo) => !guidedConfirmed(photo)));
+    }
+    els.previewCard.dataset.guideStage = guided.stage;
+    els.guidedReview.hidden = guided.stage !== "review";
+    els.guidedAuthor.hidden = guided.stage !== "author";
+    els.guidedPages.hidden = guided.stage !== "book";
+    if (els.priceBox && !state.entitlement.paid) els.priceBox.hidden = guided.stage !== "book";
+    if (guided.stage === "review") {
+      if (!photos.length) {
+        els.guidedStep.textContent = "REVIEW YOUR STORY";
+        els.guidedTitle.textContent = "Choose a story page";
+        els.guidedHelp.textContent = "Open Edit image & text above and mark at least one photo as a story page.";
+        els.guidedText.disabled = true;
+        els.guidedKeep.disabled = true;
+        els.guidedSave.disabled = true;
+        return;
+      }
+      guided.index = Math.min(guided.index, photos.length - 1);
+      const photo = photos[guided.index];
+      const pageIndex = state.pageKinds.findIndex((kind, index) => kind === "photo" && state.pagePhotoIds[index] === photo.id);
+      if (pageIndex >= 0) {
+        state.pageIndex = pageIndex;
+        renderPreview();
+      }
+      els.guidedStep.textContent = `STEP 1 OF 3 · PAGE ${guided.index + 1} OF ${photos.length}`;
+      els.guidedTitle.textContent = "Read and confirm this page";
+      els.guidedHelp.textContent = photo.textStatus === "unavailable" || photo.textStatus === "uncertain"
+        ? "The writing could not be read reliably. Type the words you see, or choose picture only. The original scan stays in the book."
+        : "Yu found these words. Read or listen, then keep them or save your own edit.";
+      els.guidedText.disabled = false;
+      els.guidedKeep.disabled = false;
+      els.guidedSave.disabled = false;
+      els.guidedText.value = shownPhotoText(photo);
+      delete els.guidedText.dataset.draft;
+      els.guidedPictureOnly.checked = false;
+      els.guidedYu.hidden = true;
+      guided.suggestion = "";
+      els.guidedBack.disabled = guided.index === 0;
+      els.guidedFeedback.textContent = guidedConfirmed(photo) ? "Confirmed. You can check it again." : "";
+    } else if (guided.stage === "author") {
+      els.guidedStep.textContent = "STEP 2 OF 3 · THE AUTHOR";
+      els.guidedTitle.textContent = "Add the author";
+    } else {
+      els.guidedStep.textContent = "STEP 3 OF 3 · YOUR BOOK";
+      els.guidedTitle.textContent = "Your whole book";
+      els.guidedGallery.replaceChildren(...state.previewPages.map((src, index) => {
+        const figure = document.createElement("figure");
+        const image = document.createElement("img");
+        const caption = document.createElement("figcaption");
+        image.src = src;
+        image.alt = `Watermarked book page ${index + 1}`;
+        image.loading = "lazy";
+        caption.textContent = `${index + 1} / ${state.previewPages.length}`;
+        figure.append(image, caption);
+        return figure;
+      }));
+    }
+  }
+
+  async function confirmGuidedPage(saveEdit) {
+    const photo = guidedPhotos()[guided.index];
+    if (!photo) return;
+    const current = shownPhotoText(photo);
+    const value = els.guidedPictureOnly.checked ? "" : els.guidedText.value.trim();
+    if (!value && !els.guidedPictureOnly.checked) {
+      els.guidedFeedback.textContent = "Type the words you see, or choose ‘This page has no words’.";
+      els.guidedText.focus();
+      return;
+    }
+    if (!saveEdit && value !== current) {
+      els.guidedFeedback.textContent = "Choose ‘Save my edit’ to change the words, or restore them to keep the original.";
+      return;
+    }
+    if (saveEdit && value !== current) await commitPhotoText(photo, value);
+    guided.approved.set(photo.id, { text: value, at: new Date().toISOString() });
+    window.StoriesLensAnalytics?.track("guided_book_page_confirmed", { choice: saveEdit ? "edit" : "keep", page: guided.index + 1, pages: guidedPhotos().length });
+    const next = guidedPhotos().findIndex((item, index) => index > guided.index && !guidedConfirmed(item));
+    const remaining = next >= 0 ? next : guidedPhotos().findIndex((item) => !guidedConfirmed(item));
+    if (remaining >= 0) guided.index = remaining;
+    else {
+      guided.stage = "author";
+      state.readingApproval = window.StoriesLensFamilyBookReview.approveReading(readingBook());
+      saveMeta();
+    }
+    renderGuided();
+    els.guidedBook.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function renderBookEditor() {
@@ -1810,7 +1978,7 @@
         showProgress(index * 2 + 1, total, "progress-extract", { current, count: files.length });
         try {
           const originalDataUrl = await sanitizeToPng(file);
-          const manuscript = prepareApi().looksLikeManuscript(file.name);
+          const manuscript = state.locale === "en" ? false : prepareApi().looksLikeManuscript(file.name);
           const photos = await photosFromScan(originalDataUrl, file.name || "", manuscript, {
             allowSplit: files.length + state.photos.length < MAX_PHOTOS
           });
@@ -1826,6 +1994,11 @@
       }
       renderThumbs();
       if (state.photos.length) {
+        if (state.locale === "en") {
+          guided.stage = "review";
+          guided.index = Math.max(0, guidedPhotos().findIndex((photo) => !guidedConfirmed(photo)));
+          window.StoriesLensAnalytics?.track("guided_book_upload_processed", { pieces: state.photos.length });
+        }
         state.announcePrepare = true;
         showProgress(files.length * 2, total, "progress-layout", { current: files.length, count: files.length });
         await rebuildBook();
@@ -2110,6 +2283,7 @@
     const isPrint = offerId === "print";
     const selectedOffer = isPrint ? selectedPrintOfferId() : offerId;
     if (!state.pages.length) return setStatus(t("need-photos"), true);
+    if (state.locale === "en" && !guidedReady()) return setStatus("Confirm every story page before checkout.", true);
     if (els.adultConfirm && !els.adultConfirm.checked) return setStatus(t("adult-required"), true);
     if (!contactPayload().email) return setStatus(t("adult-required"), true);
     if (isPrint && !selectedOffer) return setStatus(t("cover-required"), true);
@@ -2118,6 +2292,14 @@
       if (!shipping.name || !shipping.phone || !shipping.line1 || !shipping.city || !shipping.region || !shipping.postal || !shipping.country) {
         return setStatus(t("shipping-required"), true);
       }
+    }
+    // Keep the uploaded pages in this tab while Stripe handles payment in another.
+    // Open synchronously with the click so popup blockers do not intercept the async result.
+    const preserveBook = state.locale === "en";
+    const checkoutTab = preserveBook ? window.open("", "_blank") : null;
+    if (checkoutTab) {
+      checkoutTab.document.title = "Opening secure checkout…";
+      checkoutTab.document.body.textContent = "Opening secure checkout… Return to your original StoriesLens tab after payment.";
     }
     setStatus(t("checkout-working"));
     try {
@@ -2136,23 +2318,50 @@
       });
       const result = await response.json().catch(() => ({}));
       if (result.checkoutUrl && result.paid !== true) {
-        window.location.assign(result.checkoutUrl);
+        if (preserveBook) {
+          const url = new URL(result.checkoutUrl);
+          if (url.protocol !== "https:" || url.hostname !== "checkout.stripe.com") throw new Error("invalid_checkout_url");
+          pendingCheckout = { sessionId: result.sessionId, orderId: result.orderId };
+          pendingCheckouts.set(result.sessionId, pendingCheckout);
+          if (checkoutTab && !checkoutTab.closed) checkoutTab.location.replace(url.href);
+          else if (els.payNote) {
+            const link = document.createElement("a");
+            link.href = url.href;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Open secure checkout in a new tab";
+            els.payNote.replaceChildren(document.createTextNode("Your book stays open here. "), link);
+            els.payNote.hidden = false;
+            els.payNote.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+          setStatus("Your book stays open in this tab. Return here after payment to download it.");
+        } else window.location.assign(result.checkoutUrl);
         return;
       }
+      checkoutTab?.close();
       setStatus(result.errorZh && state.locale === "zh" ? result.errorZh : (result.error || t("pdf-failed")), true);
       if (els.payNote) els.payNote.textContent = state.locale === "zh" ? (result.errorZh || result.error || state.pricing?.noticeZh || "") : (result.error || state.pricing?.noticeEn || "");
     } catch (error) {
+      checkoutTab?.close();
       setStatus(t("pdf-failed"), true);
     }
   }
 
   async function refreshEntitlement() {
     const params = new URLSearchParams(window.location.search);
+    if (state.locale === "en" && pendingCheckout?.sessionId && pendingCheckout?.orderId) {
+      params.set("session_id", pendingCheckout.sessionId);
+      params.set("order", pendingCheckout.orderId);
+    }
     const query = params.toString() ? `?${params.toString()}` : "";
     try {
       const response = await fetch(`/api/family-book/entitlement${query}`);
       const result = await response.json();
       const paid = result.paid === true && result.reason === "server_confirmed";
+      if (paid && pendingCheckout && result.order?.id === pendingCheckout.orderId) {
+        pendingCheckouts.delete(pendingCheckout.sessionId);
+        pendingCheckout = null;
+      }
       if (paid && els.priceBox) els.priceBox.hidden = false;
       state.entitlement = {
         paid,
@@ -2174,12 +2383,59 @@
         els.payUnlocked.hidden = !paid;
         if (paid) els.payUnlocked.textContent = state.entitlement.kind === "print" ? printStatusCopy(state.entitlement.cover) : t("pay-unlocked-digital");
       }
-      if (paid) setStatus(state.entitlement.kind === "print" ? printStatusCopy(state.entitlement.cover) : t("pay-unlocked-digital"));
+      if (paid) setStatus(state.locale === "en" && !state.photos.length && params.has("session_id") && window.opener
+        ? "Payment confirmed. Return to your original StoriesLens tab to download your book."
+        : state.entitlement.kind === "print" ? printStatusCopy(state.entitlement.cover) : t("pay-unlocked-digital"));
       syncFollowUp();
     } catch (_error) {
       state.entitlement = { paid: false, kind: "" };
       syncFollowUp();
     }
+  }
+
+  function verifyPendingCheckout() {
+    if (!pendingCheckout || checkoutVerifyTimer || checkoutVerifying) return;
+    let attempts = 0;
+    const check = async () => {
+      checkoutVerifyTimer = null;
+      if (!pendingCheckout) return;
+      checkoutVerifying = true;
+      try { await refreshEntitlement(); } finally { checkoutVerifying = false; }
+      if (pendingCheckout && document.visibilityState !== "hidden" && ++attempts < 10) {
+        checkoutVerifyTimer = setTimeout(check, 3000);
+      }
+    };
+    void check();
+  }
+
+  function acceptCheckoutHandoff(data) {
+    const matched = data && pendingCheckouts.get(data.sessionId);
+    if (!matched || data.orderId !== matched.orderId) return;
+    pendingCheckout = matched;
+    verifyPendingCheckout();
+  }
+
+  window.addEventListener("message", (event) => {
+    if (event.origin === window.location.origin && event.data?.type === CHECKOUT_HANDOFF_KEY) acceptCheckoutHandoff(event.data);
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key !== CHECKOUT_HANDOFF_KEY || !event.newValue) return;
+    try { acceptCheckoutHandoff(JSON.parse(event.newValue)); } catch (_error) {}
+  });
+  window.addEventListener("focus", verifyPendingCheckout);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") verifyPendingCheckout();
+  });
+
+  function announceCheckoutReturn() {
+    if (state.locale !== "en") return;
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("session_id") || "";
+    const orderId = params.get("order") || "";
+    if (!/^cs_(?:test|live)_[A-Za-z0-9]+$/.test(sessionId) || !/^[a-f0-9-]{36}$/i.test(orderId)) return;
+    const handoff = { type: CHECKOUT_HANDOFF_KEY, sessionId, orderId };
+    try { localStorage.setItem(CHECKOUT_HANDOFF_KEY, JSON.stringify(handoff)); } catch (_error) {}
+    window.opener?.postMessage(handoff, window.location.origin);
   }
 
   function suggestedPdfName() {
@@ -2484,6 +2740,7 @@
   }
 
   async function makeAiMovie() {
+    if (state.locale === "en" && !guidedReady()) return setStatus("Confirm every story page before making a film.", true);
     if (!els.aiMovieConsent?.checked) return setStatus(t("ai-movie-need-consent"), true);
     const scenes = aiMovieScenes();
     if (state.busy) return;
@@ -2555,6 +2812,7 @@
 
   async function downloadPreviewPdf() {
     if (!state.pages.length) return setStatus(t("need-photos"), true);
+    if (state.locale === "en" && !guidedReady()) return setStatus("Confirm every story page before downloading the preview.", true);
     if (!window.PDFLib?.PDFDocument) return setStatus(t("preview-pdf-failed"), true);
     if (state.previewPages.length !== state.pages.length) return setStatus(t("preview-pdf-failed"), true);
     setStatus(t("preview-pdf-working"));
@@ -2658,6 +2916,7 @@
   }
 
   async function createFamilyShare() {
+    if (state.locale === "en" && !guidedReady()) return setStatus("Confirm every story page before sharing.", true);
     if (!els.familyShareConsent.checked) return setStatus(t("family-share-required"), true);
     if (!state.previewPages.length || familyShare) return;
     els.familyShareCreate.disabled = true;
@@ -2710,6 +2969,105 @@
 
   els.familyShareCreate?.addEventListener("click", () => void createFamilyShare());
   els.familyShareRevoke?.addEventListener("click", () => void revokeFamilyShare());
+  els.guidedPictureOnly?.addEventListener("change", () => {
+    if (els.guidedPictureOnly.checked) {
+      els.guidedText.dataset.draft = els.guidedText.value;
+      els.guidedText.value = "";
+    } else els.guidedText.value = els.guidedText.dataset.draft || shownPhotoText(guidedPhotos()[guided.index]);
+    els.guidedText.disabled = els.guidedPictureOnly.checked;
+  });
+  els.guidedRead?.addEventListener("click", () => {
+    const words = els.guidedText.value.trim();
+    if (!words) return void (els.guidedFeedback.textContent = "Add the words on this page before reading aloud.");
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return void (els.guidedFeedback.textContent = "Read aloud is unavailable on this device.");
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(words);
+    window.StoriesLensNaturalVoice?.configureUtterance(utterance, "en-US", "story");
+    window.speechSynthesis.speak(utterance);
+  });
+  els.guidedCheck?.addEventListener("click", () => {
+    const photo = guidedPhotos()[guided.index];
+    if (!photo) return;
+    const checkedPhotoId = photo.id;
+    if (els.guidedText.value.trim() !== shownPhotoText(photo)) return void (els.guidedFeedback.textContent = "Save your edit before asking Yu to check it.");
+    const words = els.guidedText.value.trim();
+    if (!words) return void (els.guidedFeedback.textContent = "Add the words on this page before asking Yu.");
+    els.guidedCheck.disabled = true;
+    els.guidedFeedback.textContent = "Yu is checking this page…";
+    void (async () => {
+      try {
+        const review = window.StoriesLensFamilyBookReview;
+        const request = review.yuMentorReviewRequest({ authorIntro: words, locale: "en" });
+        const response = await fetch(request.path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request.body) });
+        const payload = await response.json().catch(() => ({}));
+        if (guided.stage !== "review" || guidedPhotos()[guided.index]?.id !== checkedPhotoId) return;
+        const outcome = review.yuReviewOutcome({ original: words, status: response.status, result: response.ok ? (payload.result || payload) : null });
+        if (!outcome.configured) throw new Error("yu_unavailable");
+        guided.suggestion = outcome.suggestion;
+        els.guidedYuComment.textContent = outcome.comment || "Yu checked this page. You make the final choice.";
+        els.guidedYuBefore.textContent = words;
+        els.guidedYuAfter.textContent = outcome.suggestion || words;
+        els.guidedYuUse.disabled = !outcome.suggestion || outcome.suggestion === words;
+        els.guidedYu.hidden = false;
+        els.guidedFeedback.textContent = "Review Yu’s suggestion. Your book still has your original words.";
+      } catch (_error) {
+        pageProof?.showProofreading({ reset: true });
+        els.previewCard.dataset.guideProof = "open";
+        els.guidedFeedback.textContent = "Yu is unavailable. You can still use the on-page spelling check and edit the words yourself.";
+        document.querySelector("[data-proof-banner]")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      } finally {
+        els.guidedCheck.disabled = false;
+      }
+    })();
+  });
+  els.guidedYuKeep?.addEventListener("click", () => {
+    els.guidedYu.hidden = true;
+    guided.suggestion = "";
+    els.guidedFeedback.textContent = "Your words are unchanged. Choose ‘Keep these words’ to confirm this page.";
+  });
+  els.guidedYuUse?.addEventListener("click", () => {
+    if (!guided.suggestion) return;
+    els.guidedText.value = guided.suggestion;
+    els.guidedYu.hidden = true;
+    els.guidedFeedback.textContent = "Check that the suggestion still means what you intended, then choose ‘Save my edit’.";
+  });
+  els.guidedBack?.addEventListener("click", () => {
+    if (guided.index > 0) guided.index -= 1;
+    renderGuided();
+  });
+  els.guidedKeep?.addEventListener("click", () => void confirmGuidedPage(false));
+  els.guidedSave?.addEventListener("click", () => void confirmGuidedPage(true));
+  els.guidedAuthorBack?.addEventListener("click", () => {
+    guided.stage = "review";
+    guided.index = Math.max(0, guidedPhotos().length - 1);
+    renderGuided();
+  });
+  els.guidedFinish?.addEventListener("click", async () => {
+    if (!guidedReady()) return void (els.guidedAuthorFeedback.textContent = "Confirm every page first.");
+    if (!authorName()) return void (els.guidedAuthorFeedback.textContent = "Add an author name or nickname for the cover.");
+    if (state.avatar.originalDataUrl && state.avatar.mode === "photo" && state.avatar.under18 !== false && !avatarDecision().allowed) {
+      return void (els.guidedAuthorFeedback.textContent = "A parent signature is needed for this real portrait. You can also choose an illustrated avatar.");
+    }
+    els.guidedAuthorFeedback.textContent = "";
+    saveMeta();
+    guided.stage = "book";
+    await rebuildBook();
+    window.StoriesLensAnalytics?.track("guided_book_preview_opened", { pages: state.previewPages.length });
+    els.guidedBook.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  els.guidedReviewAgain?.addEventListener("click", () => {
+    guided.stage = "review";
+    guided.index = 0;
+    renderGuided();
+  });
+  els.guidedDownload?.addEventListener("click", () => void downloadPreviewPdf());
+  els.guidedFilm?.addEventListener("click", () => {
+    const film = document.querySelector("[data-film-extras]");
+    if (!film) return;
+    film.open = true;
+    window.StoriesLensAnalytics?.track("guided_book_film_opened", { pages: state.previewPages.length });
+    film.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   els.album.addEventListener("change", (event) => {
     void addFiles(event.target.files);
     event.target.value = "";
@@ -2939,6 +3297,7 @@
   showFamilyShare();
   syncAvatarUi();
   applyLocale(detectLocale());
+  announceCheckoutReturn();
   if (new URLSearchParams(location.search).get("locale") === "en" && location.hash === "#artwork-upload-start") {
     window.addEventListener("load", () => {
       requestAnimationFrame(() => document.getElementById("artwork-upload-start")?.scrollIntoView({ block: "center" }));

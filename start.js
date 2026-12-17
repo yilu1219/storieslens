@@ -275,8 +275,8 @@
     const copy = stepCopy[step];
     stepCurrent.textContent = String(step);
     stepLabel.textContent = t(copy.label);
-    stepTitle.textContent = storyTheme ? themeConfigs[storyTheme].heading : outputRoute ? (requestedOutput === "film" ? "开始共创一部电影" : "开始共创一本书") : t(step === 2 ? (mode === "solo" ? copy.soloTitle : copy.squadTitle) : copy.title);
-    stepLede.textContent = storyTheme ? themeConfigs[storyTheme].lede : outputRoute ? "先确定创作方式和故事火花，创建后再邀请伙伴加入。" : t(step === 2 ? (mode === "solo" ? copy.soloLede : copy.squadLede) : copy.lede);
+    stepTitle.textContent = storyTheme ? themeConfigs[storyTheme].heading : outputRoute ? (window.StoriesLensI18n?.locale === "zh" ? (requestedOutput === "film" ? "开始共创一部电影" : "开始共创一本书") : (requestedOutput === "film" ? "Create a story film together" : "Create a book together")) : t(step === 2 ? (mode === "solo" ? copy.soloTitle : copy.squadTitle) : copy.title);
+    stepLede.textContent = storyTheme ? themeConfigs[storyTheme].lede : outputRoute ? (window.StoriesLensI18n?.locale === "zh" ? "先确定创作方式和故事火花，创建后再邀请伙伴加入。" : "Name your story, add one idea, then invite your team.") : t(step === 2 ? (mode === "solo" ? copy.soloLede : copy.squadLede) : copy.lede);
     progressFill.style.width = `${(step / 3) * 100}%`;
     backButton.hidden = step === 1;
     nextButton.hidden = step === 3;

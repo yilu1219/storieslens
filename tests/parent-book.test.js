@@ -174,6 +174,57 @@ test("parent book page, routes, and homepage entry are wired for China and inter
   assert.equal(MAX_PAGES, 24);
 });
 
+test("English manuscript flow requires page confirmation before PDF, checkout, sharing and AI film", () => {
+  const html = read("parent-book.html");
+  const js = read("parent-book.js");
+  assert.match(html, /data-guided-review[\s\S]*data-guided-author[\s\S]*data-guided-book-pages/);
+  assert.match(html, /data-guided-keep/);
+  assert.match(html, /data-guided-save/);
+  assert.match(html, /data-guided-picture-only/);
+  assert.match(html, /data-guided-yu-use/);
+  assert.match(html, /data-guided-gallery/);
+  assert.match(html, /data-guided-download/);
+  assert.match(html, /data-guided-film/);
+  assert.match(html, /href="checkout\.html\?offer=movie-30" target="_blank"/);
+  assert.match(js, /const manuscript = state\.locale === "en" \? false : prepareApi\(\)\.looksLikeManuscript/);
+  assert.match(js, /function guidedReady\(\)/);
+  assert.equal((js.match(/state\.locale === "en" && !guidedReady\(\)/g) || []).length, 4);
+  assert.match(js, /guided\.approved\.set\(photo\.id/);
+  assert.match(js, /window\.StoriesLensFamilyBookReview\.approveReading\(readingBook\(\)\)/);
+  assert.match(js, /guided_book_page_confirmed/);
+});
+
+test("English book checkout preserves the current tab and verifies the return in that tab", () => {
+  const js = read("parent-book.js");
+  const checkout = js.slice(js.indexOf("async function startCheckout"), js.indexOf("async function refreshEntitlement"));
+  assert.match(checkout, /const preserveBook = state\.locale === "en";[\s\S]*const checkoutTab = preserveBook \? window\.open\("", "_blank"\) : null/);
+  assert(checkout.indexOf("window.open") < checkout.indexOf("await fetch"));
+  assert.match(checkout, /pendingCheckout = \{ sessionId: result\.sessionId, orderId: result\.orderId \}/);
+  assert.match(checkout, /checkoutTab\.location\.replace\(url\.href\)/);
+  assert.match(checkout, /link\.target = "_blank"/);
+  assert.match(checkout, /else window\.location\.assign\(result\.checkoutUrl\)/);
+  assert.match(js, /params\.set\("session_id", pendingCheckout\.sessionId\)/);
+  assert.match(js, /params\.set\("order", pendingCheckout\.orderId\)/);
+  assert.match(js, /event\.origin === window\.location\.origin/);
+  assert.match(js, /event\.key !== CHECKOUT_HANDOFF_KEY/);
+  assert.match(js, /pendingCheckouts\.get\(data\.sessionId\)/);
+  assert.match(js, /data\.orderId !== matched\.orderId/);
+  assert.match(js, /announceCheckoutReturn\(\)/);
+});
+
+test("English review keeps the page preview simple and author extras optional", () => {
+  const html = read("parent-book.html");
+  const js = read("parent-book.js");
+  const css = read("parent-book.css");
+  assert.match(html, /data-guided-author-fields[\s\S]*data-guided-author-optional[\s\S]*data-guided-author-optional-fields/);
+  assert.match(js, /guidedAuthorFields\.append\(\.\.\.authorNodes\.slice\(0, 2\)\)/);
+  assert.match(js, /guidedAuthorOptionalFields\.append\(\.\.\.authorNodes\.slice\(2\)\)/);
+  assert.match(css, /data-guide-stage="review"\] \.page-editor \{ display: none; \}/);
+  assert.match(css, /data-guide-stage="review"\] > \.proof-banner/);
+  assert.match(css, /data-guide-proof="open"\] > \.proof-banner \{ display: block; \}/);
+  assert.match(css, /data-guide-stage\] > \.page-editor-note/);
+});
+
 test("informal preview PDF is created without payment and still fills A5", async () => {
   const result = await buildInformalPreviewPdf({
     title: "预览",
@@ -263,8 +314,8 @@ test("artwork upload is labeled after the signature, and the preview can be edit
   const suggestAt = html.indexOf("data-suggest-card");
   assert.ok(previewAt > 0 && previewAt < editAt && editAt < suggestAt);
   assert.match(html.slice(previewAt, suggestAt), /data-book-edit-fields/);
-  assert.match(html, /parent-book\.js\?v=20261209-simple-book/);
-  assert.match(html, /parent-book\.css\?v=20261209-simple-book/);
+  assert.match(html, /parent-book\.js\?v=20261217-guided-book/);
+  assert.match(html, /parent-book\.css\?v=20261217-guided-book/);
   assert.match(html, /artwork-prepare\.js\?v=20261113-scan-sheet/);
   assert.match(html, /preview-watermark\.js\?v=20261112-proof-ebook/);
   assert.match(html, /data-book-assistant/);

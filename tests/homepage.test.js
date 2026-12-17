@@ -78,11 +78,12 @@ const showcaseHtml = htmlByFile["showcase.html"];
 assert((indexHtml.match(/class="choice-card /g) || []).length === 3, "Homepage should show exactly three cinematic choices");
 assert((indexHtml.match(/class="choice-action"/g) || []).length === 3, "Each choice should have one main action");
 assert(indexHtml.includes('href="chinese-studio.html"'), "Language switch should retain the existing Chinese studio");
-assert(indexHtml.includes("Turn Your Story into a Book or Film."), "Homepage should clearly explain the two core outputs");
+assert(indexHtml.includes("Start with what you have. Make something extraordinary."), "Homepage should begin with the creator's starting material");
 assert(indexHtml.includes("You create. AI helps."), "Homepage should put the creator first");
 assert(indexHtml.includes('assets/storybook-before-kiwi-v1.jpg') && indexHtml.includes('assets/storybook-after-kiwi-v1.jpg'), "Book choice should show authentic Kiwi before and after");
 assert(indexHtml.includes('assets/changkong-preview.jpg') && indexHtml.includes('https://www.youtube.com/watch?v=-ntFLezqfe8'), "Film choice should show the authorized Chang Kong film and its source");
-assert(indexHtml.includes('assets/hero-en-cinematic-cocreation-hd-v4.png') && indexHtml.includes('Co-create a book or film.'), "Together choice should show co-creation and name both outputs");
+assert(indexHtml.includes('assets/hero-en-art-to-story-triptych-v1.jpg') && indexHtml.includes('Start with an image'), "One-image story path should lead into Yu's writing flow");
+assert(indexHtml.includes('Write and approve scenes together → make an AI film.'), "Together choice should lead into the approved AI film flow");
 assert(indexHtml.includes('href="teacher-book?locale=en"') && indexHtml.includes('href="https://lightyearstory.com/en"'), "Secondary paths should lead to the teacher ebook and Lightyear Story");
 
 [
@@ -319,13 +320,13 @@ assert(ccssStandards.some((standard) => standard.code === "W.4.3"), "CCSS librar
 assert(ccssStandards.every((standard) => Array.isArray(standard.keywords)), "CCSS standards should include keyword arrays");
 
 [
-  '<h2>Book</h2>', '<h2>Film</h2>', '<h2>Together</h2>',
-  'Upload a manuscript. Get an A5 PDF.',
-  'Turn your story into a film.',
-  'Co-create a book or film.',
+  '<h2>Book</h2>', '<h2>Story</h2>', '<h2>Together</h2>',
+  'Handwritten pages → a book. Review every word with Yu.',
+  'One drawing or photo → your own words, guided by Yu.',
+  'Write and approve scenes together → make an AI film.',
   'href="/photos-to-ebook?locale=en#artwork-upload-start"',
-  'href="app.html?legacy=1&amp;output=film&amp;locale=en&amp;simple=1"',
-  'href="start.html?mode=squad&amp;storyLang=en&amp;uiLang=en&amp;output=book"',
+  'href="app.html?legacy=1&amp;locale=en"',
+  'href="start.html?mode=squad&amp;storyLang=en&amp;uiLang=en&amp;output=film"',
   'href="teacher-book?locale=en"', 'href="privacy-policy.html"',
   'href="child-safety-notice.html"', 'href="portal-home.css?', 'src="portal-home.js?'
 ].forEach((token) => assert(indexHtml.includes(token), `Homepage should include: ${token}`));

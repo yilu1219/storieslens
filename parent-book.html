@@ -24,7 +24,7 @@
     <title>照片做成电子书 · StoriesLens</title>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="192x192" href="assets/app-icon-192.png" />
-    <link rel="stylesheet" href="parent-book.css?v=20261209-simple-book" />
+    <link rel="stylesheet" href="parent-book.css?v=20261217-guided-book" />
     <link rel="stylesheet" href="family-book-ui.css?v=20261209-payment-links" />
   </head>
   <body>
@@ -52,7 +52,7 @@
 
       <section class="card book-setup-card" aria-labelledby="details-title">
         <details class="book-details" data-book-details open>
-          <summary>Book title, style &amp; author <span>(optional)</span></summary>
+          <summary>More book options <span>(optional)</span></summary>
         <h2 id="details-title" class="kicker" data-i18n="details-kicker">BOOK DETAILS</h2>
         <div class="fields">
           <label class="field">
@@ -127,6 +127,7 @@
             <span data-i18n="camera">拍照上传</span>
           </label>
         </div>
+        <a class="new-story-entry" href="app.html?legacy=1&amp;locale=en">No manuscript? Start with a picture, one sentence or your voice →</a>
         <div class="real-book-case" aria-label="Real Kiwi book example">
           <div class="real-book-case-heading"><span>REAL STORIESLENS BOOK</span><strong>One drawing. A finished book.</strong></div>
           <div class="real-book-case-images">
@@ -155,6 +156,44 @@
 
       <section class="card preview-stage" data-preview-card hidden>
         <h2 class="kicker" data-i18n="preview-kicker">PREVIEW</h2>
+        <section class="guided-book" data-guided-book hidden aria-labelledby="guided-title">
+          <p class="guided-step" data-guided-step role="status" aria-live="polite"></p>
+          <h3 id="guided-title" data-guided-title></h3>
+          <div data-guided-review>
+            <p class="guided-help" data-guided-help></p>
+            <label class="field"><span>Words on this page</span><textarea data-guided-text rows="5" maxlength="4000" spellcheck="true"></textarea></label>
+            <label class="check guided-picture-only"><input type="checkbox" data-guided-picture-only /> This page has no words</label>
+            <div class="guided-actions">
+              <button class="secondary" type="button" data-guided-read>▶ Read aloud</button>
+              <button class="secondary" type="button" data-guided-check>Ask Yu to check</button>
+              <button class="secondary" type="button" data-guided-back>Previous page</button>
+              <button class="primary" type="button" data-guided-keep>Keep these words</button>
+              <button class="primary" type="button" data-guided-save>Save my edit</button>
+            </div>
+            <p class="guided-ai-note">Ask Yu sends only this page’s words for an optional suggestion. Nothing changes until you save it.</p>
+            <div class="guided-yu" data-guided-yu hidden>
+              <p data-guided-yu-comment></p>
+              <div class="guided-comparison"><div><small>YOUR WORDS</small><p data-guided-yu-before></p></div><div><small>YU SUGGESTS</small><p data-guided-yu-after></p></div></div>
+              <div class="guided-actions"><button class="secondary" type="button" data-guided-yu-keep>Keep my words</button><button class="primary" type="button" data-guided-yu-use>Use this suggestion</button></div>
+            </div>
+            <p class="guided-feedback" data-guided-feedback role="status" aria-live="polite"></p>
+          </div>
+          <div data-guided-author hidden>
+            <p class="guided-help">Choose a book title and how the author appears. A first name or nickname protects a young creator’s privacy. Portrait and bio are optional.</p>
+            <div class="fields" data-guided-author-fields></div>
+            <details class="guided-author-optional" data-guided-author-optional>
+              <summary>Add a short bio or portrait <span>(optional)</span></summary>
+              <div class="fields" data-guided-author-optional-fields></div>
+            </details>
+            <div class="guided-actions"><button class="secondary" type="button" data-guided-author-back>Review words</button><button class="primary" type="button" data-guided-finish>See the whole book</button></div>
+            <p class="guided-feedback" data-guided-author-feedback role="status" aria-live="polite"></p>
+          </div>
+          <div data-guided-book-pages hidden>
+            <p class="guided-help">Every page below carries a watermark. Your original scans are kept at the back.</p>
+            <div class="guided-gallery" data-guided-gallery aria-label="Every page of your watermarked book"></div>
+            <div class="guided-actions"><button class="secondary" type="button" data-guided-review-again>Review words again</button><button class="primary" type="button" data-guided-download>Download watermarked PDF</button><button class="primary" type="button" data-guided-film>Make an AI film from this story</button></div>
+          </div>
+        </section>
         <div class="book-frame">
           <img data-page-image alt="" />
           <div class="page-editor" data-page-editor hidden>
@@ -252,6 +291,7 @@
           <h3 data-i18n="ai-movie-title">根据故事生成 AI 电影</h3>
           <label class="field"><span data-i18n="ai-movie-model">选择 AI 电影画质</span><select data-ai-movie-tier><option value="mini" data-i18n="ai-movie-mini">Seedance 2.0 Mini · 720p</option><option value="2.5" data-i18n="ai-movie-premium" disabled>Seedance 2.5 · 720p（尚未接通）</option></select></label>
           <p data-ai-movie-estimate role="status" aria-live="polite">约 30 秒竖屏电影，6 个 5 秒镜头；预计消耗 6 个视频点数。</p>
+          <a class="secondary film-pack-link" href="checkout.html?offer=movie-30" target="_blank" rel="noopener noreferrer">View the 30-second film pack · adult checkout ↗</a>
           <label class="check"><input type="checkbox" data-ai-movie-consent /><span data-i18n="ai-movie-consent">我是家长或监护人，同意将选中的作品和故事文字发送给网站配置的 AI 视频服务生成电影。</span></label>
           <button class="primary" type="button" data-ai-movie-create data-i18n="ai-movie-create">一键生成 AI 电影</button>
           <p data-ai-movie-progress role="status" aria-live="polite"></p>
@@ -396,6 +436,7 @@
 
     <div class="print-root" data-print-root aria-hidden="true"></div>
 
+    <script src="analytics.js"></script>
     <script src="vendor/pdf-lib.min.js"></script>
     <script src="artwork-upload-safety.js?v=20261118-book-formats"></script>
     <script src="artwork-prepare.js?v=20261113-scan-sheet"></script>
@@ -403,6 +444,7 @@
     <script src="family-book-catalog.js?v=20261110-2"></script>
     <script src="family-book-review.js?v=20261110-2"></script>
     <script src="preview-watermark.js?v=20261112-proof-ebook"></script>
-    <script src="parent-book.js?v=20261209-simple-book"></script>
+    <script src="natural-voice.js?v=20260922-clear-energy-1"></script>
+    <script src="parent-book.js?v=20261217-guided-book"></script>
   </body>
 </html>
