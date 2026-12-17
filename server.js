@@ -16,6 +16,7 @@ const { reviewVideoOutput } = require("./video-output-safety");
 const { inspectParentBookRequest } = require("./parent-book-safety");
 const { createFamilyBookApi } = require("./family-book-api");
 const { createCocreateFilmApi } = require("./cocreate-film-api");
+const { parseRequestUrl } = require("./request-url");
 
 
 const root = __dirname;
@@ -1884,7 +1885,12 @@ const server = http.createServer(async (request, response) => {
   response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   response.setHeader("X-Frame-Options", "SAMEORIGIN");
   response.setHeader("Permissions-Policy", "camera=(self), microphone=(self), geolocation=(), payment=(self), usb=()");
-  const requestUrl = new URL(request.url, `http://${request.headers.host || "localhost"}`);
+  const requestUrl = parseRequestUrl(request.url, request.headers.host);
+  if (!requestUrl) {
+    response.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+    response.end("Bad request");
+    return;
+  }
   const projectPartImageMatch = requestUrl.pathname.match(/^\/api\/project-parts\/([^/]+)\/generate-image$/);
   const imageTaskMatch = requestUrl.pathname.match(/^\/api\/image-tasks\/([^/]+)$/);
   const videoJobMatch = requestUrl.pathname.match(/^\/api\/video-jobs\/([^/]+)$/);
