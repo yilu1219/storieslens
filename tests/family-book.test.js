@@ -51,6 +51,11 @@ test("family preview sharing requires parent consent and can be revoked without 
   const viewed = await api.call("GET", `/api/family-book/shares/${token}`);
   assert.equal(viewed.response.statusCode, 200);
   assert.equal(viewed.response.body.share.manageToken, undefined);
+  const meta = await api.call("GET", `/api/family-book/shares/${token}?meta=1`);
+  assert.equal(meta.response.body.share.pageCount, 1);
+  assert.equal(meta.response.body.share.pages, undefined);
+  const page = await api.call("GET", `/api/family-book/shares/${token}/pages/0`);
+  assert.match(page.response.body.page.imageDataUrl, /^data:image\/png;base64,/);
   assert.throws(() => store.createOrder({ offerId: "family-digital", shareToken: token, adultConfirmed: true, contact: { email: "parent@example.com" } }), /preview_only_share/);
   const wrong = await api.call("DELETE", `/api/family-book/shares/${token}`, { manageToken: "0".repeat(48) });
   assert.equal(wrong.response.statusCode, 403);
@@ -60,6 +65,27 @@ test("family preview sharing requires parent consent and can be revoked without 
   assert.equal(gone.response.statusCode, 404);
   const goneByCode = await api.call("GET", `/api/family-book/codes/${created.response.body.share.code}`);
   assert.equal(goneByCode.response.statusCode, 404);
+});
+
+test("unwatermarked family source is kept private and remains available to its paid order", async () => {
+  const { store } = tempStore();
+  const api = createTestApi(store);
+  const created = await api.call("POST", "/api/family-book/shares", {
+    kind: "family-source", parentConsent: true, title: "Private original",
+    pages: [{ imageDataUrl: pngDataUrl }]
+  });
+  assert.equal(created.response.statusCode, 201);
+  const token = created.response.body.share.token;
+  assert.equal(created.response.body.share.code, "");
+  assert.equal(created.response.body.shareUrl, "");
+  assert.equal((await api.call("GET", `/api/family-book/shares/${token}`)).response.statusCode, 404);
+  assert.equal((await api.call("GET", `/api/family-book/shares/${token}/pages/0`)).response.statusCode, 404);
+  const order = store.createOrder({
+    offerId: "family-digital", shareToken: token, adultConfirmed: true,
+    contact: { email: "parent@example.com" }
+  });
+  assert.equal(order.shareToken, token);
+  assert.equal(store.getShareByToken(token, { includePages: true, allowPrivate: true }).pages[0].imageDataUrl, pngDataUrl);
 });
 
 function mockResponse() {

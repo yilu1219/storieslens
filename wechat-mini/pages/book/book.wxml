@@ -1,0 +1,43 @@
+<view class="page">
+  <view class="brand">STORIESLENS <text>· 你的故事，由你决定</text></view>
+  <view class="hero">
+    <text class="eyebrow">PRIVATE BOOK STUDIO</text>
+    <view class="headline">打开你的故事书。</view>
+    <view class="sub">在 StoriesLens 网页完成创作后，用私密书码在这里翻阅。家长可以购买正式版。</view>
+  </view>
+
+  <view class="card" wx:if="{{!shareToken}}">
+    <view class="card-title">01 · 输入私密书码</view>
+    <input class="field" placeholder="8 位书码" value="{{bookCode}}" bindinput="onBookCode" maxlength="8" />
+    <button class="primary" bindtap="openCode" disabled="{{busy}}">打开私密绘本</button>
+    <view class="muted">作品只会展示给持有私密书码或链接的人。请先在 StoriesLens 网页制作并生成私密分享。</view>
+  </view>
+
+  <view class="card" wx:if="{{shareToken}}">
+    <view class="card-title">02 · 免费预览</view>
+    <view class="book-title">{{title || '我的故事书'}}</view>
+    <view class="book-author">{{authorName}}</view>
+    <image class="spread" src="{{photos[pageIndex].src}}" mode="aspectFit" wx:if="{{photos.length}}" bindtap="previewImage" data-index="{{pageIndex}}" />
+    <view class="page-text">{{photos[pageIndex].caption}}</view>
+    <view class="pager"><button class="outline" bindtap="previous" disabled="{{pageIndex === 0}}">上一页</button><text>{{pageIndex + 1}} / {{photos.length}}</text><button class="outline" bindtap="next" disabled="{{pageIndex >= photos.length - 1}}">下一页</button></view>
+    <view class="muted">私密链接只分享给你选择的人。正式 PDF 仅在服务器确认付款后解锁。</view>
+  </view>
+
+  <view class="card" wx:if="{{shareToken && !purchaseAllowed}}">
+    <view class="muted">这是仅供预览的家庭分享。请由创建者在 StoriesLens 成书页面购买正式版。</view>
+  </view>
+
+  <view class="card" wx:if="{{shareToken && purchaseAllowed}}">
+    <view class="card-title">03 · 由家长购买</view>
+    <view class="price">电子版 A5 PDF <text>¥19.9</text></view>
+    <input class="field" type="text" placeholder="家长邮箱（接收正式 PDF）" value="{{email}}" bindinput="onEmail" maxlength="120" />
+    <label class="consent"><checkbox checked="{{adultConfirmed}}" bindtap="toggleAdult" />我是家长或成年人，由我完成付款。</label>
+    <button class="primary" bindtap="pay" disabled="{{busy || !payReady || paid}}">{{paid ? '已确认付款' : payReady ? '微信支付 · ¥19.9' : '微信支付尚未接通'}}</button>
+    <view class="muted" wx:if="{{!paid}}">支付窗口返回不代表付款成功；我们会向服务器核对订单。</view>
+    <button class="outline" wx:if="{{paid}}" bindtap="sendEmail" disabled="{{busy}}">发送正式 PDF 到邮箱</button>
+    <button class="outline" wx:if="{{paid && emailSaved}}" bindtap="openPdf" disabled="{{busy}}">在小程序里打开 PDF</button>
+  </view>
+
+  <view class="status" role="status" wx:if="{{status}}">{{status}}</view>
+  <view class="footer">You create. AI helps. · StoriesLens</view>
+</view>

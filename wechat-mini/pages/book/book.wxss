@@ -1,0 +1,30 @@
+.page { padding: 36rpx 28rpx 72rpx; }
+.brand { font-size: 26rpx; font-weight: 800; letter-spacing: 3rpx; margin-bottom: 38rpx; }
+.brand text { font-size: 21rpx; font-weight: 400; letter-spacing: 0; color: #686f69; }
+.hero { padding: 28rpx 8rpx 42rpx; }
+.eyebrow { color: #957a4c; font-size: 20rpx; letter-spacing: 4rpx; font-weight: 700; }
+.headline { font-family: "Songti SC", serif; font-size: 68rpx; line-height: 1.15; margin: 18rpx 0 20rpx; font-weight: 700; }
+.sub { color: #59615b; font-size: 27rpx; line-height: 1.7; }
+.card { background: #fffdfa; border: 1rpx solid #ded8cc; border-radius: 28rpx; padding: 32rpx; margin-bottom: 24rpx; box-shadow: 0 12rpx 38rpx rgba(21,33,26,.05); }
+.card-title { font-size: 22rpx; color: #92784d; letter-spacing: 2rpx; font-weight: 700; margin-bottom: 24rpx; }
+.field { box-sizing: border-box; background: #f8f6f0; border: 1rpx solid #e1ded3; border-radius: 12rpx; width: 100%; height: 88rpx; padding: 0 22rpx; font-size: 27rpx; margin-bottom: 18rpx; }
+.primary { background: #183e34; color: white; margin: 24rpx 0 0; min-height: 88rpx; font-size: 27rpx; }
+.primary[disabled] { background: #a9b0aa; color: white; }
+.outline { background: #fffdfa; border: 1rpx solid #b9b7aa; color: #193d33; min-height: 78rpx; font-size: 25rpx; }
+.page-item { display: flex; gap: 20rpx; border-top: 1rpx solid #eee9dd; padding: 22rpx 0; }
+.page-item image { width: 150rpx; height: 180rpx; background: #f6f3ed; flex: none; border-radius: 10rpx; }
+.page-edit { flex: 1; font-size: 22rpx; color: #646b66; }
+.page-edit textarea { width: 100%; min-height: 100rpx; margin-top: 12rpx; border-bottom: 1rpx solid #d8d4c9; font-size: 25rpx; color: #19211e; }
+.consent { display: flex; align-items: flex-start; margin-top: 20rpx; color: #48514b; font-size: 24rpx; line-height: 1.5; }
+.consent checkbox { margin-right: 10rpx; }
+.book-title { font-family: "Songti SC", serif; font-size: 40rpx; font-weight: 700; }
+.book-author { color: #707972; font-size: 24rpx; margin: 8rpx 0 20rpx; }
+.spread { width: 100%; height: 720rpx; background: #f6f3ed; border-radius: 14rpx; }
+.page-text { font-size: 26rpx; line-height: 1.6; margin-top: 18rpx; }
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; margin-top: 20rpx; font-size: 24rpx; }
+.pager button { flex: 1; }
+.muted { color: #707972; font-size: 22rpx; line-height: 1.55; margin-top: 20rpx; }
+.price { font-size: 29rpx; font-weight: 600; margin-bottom: 20rpx; }
+.price text { float: right; color: #154f3d; font-size: 34rpx; }
+.status { background: #e7efe9; padding: 24rpx; border-radius: 14rpx; color: #1b4a39; font-size: 24rpx; line-height: 1.5; }
+.footer { text-align: center; color: #869087; font-size: 22rpx; padding: 40rpx 0; }

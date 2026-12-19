@@ -93,15 +93,17 @@ function createFamilyBookStore({ root } = {}) {
     return view;
   }
 
-  function loadShareRecord(token) {
+  function loadShareRecord(token, { allowExpired = false, allowPrivate = false, includePages = true } = {}) {
     const safe = String(token || "").replace(/[^a-f0-9]/gi, "");
     if (!safe) return null;
     const metaPath = path.join(sharesDir, safe, "meta.json");
     if (!fs.existsSync(metaPath)) return null;
     const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
     if (meta.revokedAt) return null;
-    if (Date.parse(meta.expiresAt) < Date.now()) return null;
+    if (meta.kind === "family-source" && !allowPrivate) return null;
+    if (!allowExpired && Date.parse(meta.expiresAt) < Date.now()) return null;
     const pages = (meta.pageFiles || []).map((file, index) => {
+      if (!includePages) return { index };
       const filePath = path.join(sharesDir, safe, file.name);
       const buffer = fs.readFileSync(filePath);
       return {
@@ -116,7 +118,7 @@ function createFamilyBookStore({ root } = {}) {
   }
 
   function createShare(input = {}) {
-    if (input.kind === "family-preview" && input.parentConsent !== true) {
+    if (["family-preview", "family", "family-source"].includes(input.kind) && input.parentConsent !== true) {
       throw Object.assign(new Error("parent_consent_required"), { statusCode: 400 });
     }
     const pagesIn = Array.isArray(input.pages) ? input.pages : [];
@@ -142,8 +144,8 @@ function createFamilyBookStore({ root } = {}) {
     const index = readIndex();
     let token = makeToken();
     while (index.shares[token]) token = makeToken();
-    let code = makeCode();
-    while (index.codes[code]) code = makeCode();
+    let code = input.kind === "family-source" ? "" : makeCode();
+    while (code && index.codes[code]) code = makeCode();
 
     const id = crypto.randomUUID();
     const manageToken = input.kind === "family-preview" ? makeToken() : "";
@@ -161,7 +163,7 @@ function createFamilyBookStore({ root } = {}) {
       id,
       token,
       code,
-      kind: input.kind === "family-preview" ? "family-preview" : input.kind === "family" ? "family" : "class",
+      kind: input.kind === "family-preview" ? "family-preview" : input.kind === "family" ? "family" : input.kind === "family-source" ? "family-source" : "class",
       manageTokenHash: manageToken ? crypto.createHash("sha256").update(manageToken).digest("hex") : "",
       title: String(input.title || "").trim().slice(0, 80),
       className: String(input.className || "").trim().slice(0, 80),
@@ -176,7 +178,7 @@ function createFamilyBookStore({ root } = {}) {
     };
     writeJson(path.join(dir, "meta.json"), meta);
     index.shares[token] = { id, code, expiresAt, kind: meta.kind };
-    index.codes[code] = token;
+    if (code) index.codes[code] = token;
     writeIndex(index);
     return { ...publicShare({ ...meta, pages: parsedPages }, { includePages: false }), manageToken };
   }
@@ -201,9 +203,23 @@ function createFamilyBookStore({ root } = {}) {
     if (result.blocked) throw Object.assign(new Error(result.reasonCode), { statusCode: 422, reasonCode: result.reasonCode });
   }
 
-  function getShareByToken(token, { includePages = false } = {}) {
-    const record = loadShareRecord(token);
+  function getShareByToken(token, { includePages = false, allowExpired = false, allowPrivate = false } = {}) {
+    const record = loadShareRecord(token, { allowExpired, allowPrivate, includePages });
     return record ? publicShare(record, { includePages }) : null;
+  }
+
+  function getSharePageByToken(token, index) {
+    const record = loadShareRecord(token, { includePages: false });
+    const file = record?.pageFiles?.[index];
+    if (!file || !Number.isSafeInteger(index) || index < 0) return null;
+    const safe = String(token || "").replace(/[^a-f0-9]/gi, "");
+    const buffer = fs.readFileSync(path.join(sharesDir, safe, file.name));
+    return {
+      index,
+      imageDataUrl: `data:${file.mimeType};base64,${buffer.toString("base64")}`,
+      caption: file.caption || "",
+      studentName: file.studentName || ""
+    };
   }
 
   function getShareByCode(code, options) {
@@ -218,8 +234,10 @@ function createFamilyBookStore({ root } = {}) {
   }
 
   function createOrder({ offerId, shareToken, contact, shipping, adultConfirmed, bookSnapshot, locale }) {
-    if (shareToken && getShareByToken(shareToken)?.kind === "family-preview") {
-      throw Object.assign(new Error("preview_only_share"), { statusCode: 400 });
+    if (shareToken) {
+      const share = getShareByToken(shareToken, { allowPrivate: true });
+      if (!share) throw Object.assign(new Error("book_unavailable"), { statusCode: 400 });
+      if (share.kind === "family-preview") throw Object.assign(new Error("preview_only_share"), { statusCode: 400 });
     }
     const offer = getFamilyBookOffer(offerId);
     if (!offer) throw Object.assign(new Error("invalid_offer"), { statusCode: 400 });
@@ -276,6 +294,7 @@ function createFamilyBookStore({ root } = {}) {
       createdAt: new Date().toISOString(),
       paidAt: "",
       stripeSessionId: "",
+      wechat: null,
       fulfillment: offer.kind === "print" ? "manual_first_batch" : "digital_download",
       bookSnapshot: bookSnapshot || null
     };
@@ -313,6 +332,7 @@ function createFamilyBookStore({ root } = {}) {
       grantToken: order.paid ? order.grantToken : "",
       fulfillment: order.fulfillment,
       cover: order.cover || "",
+      paymentProvider: order.wechat ? "wechat" : order.stripeSessionId ? "stripe" : "",
       shareToken: order.shareToken || "",
       contactEmail: order.contact?.email || "",
       deliveryEmail: order.paid === true ? (order.deliveryEmail || "") : "",
@@ -324,23 +344,46 @@ function createFamilyBookStore({ root } = {}) {
 
   function attachStripeSession(orderId, sessionId) {
     const order = loadOrder(orderId);
-    if (!order) return null;
+    if (!order || order.wechat) return null;
     order.stripeSessionId = stripeObjectId(sessionId, "cs");
     order.status = "awaiting_payment";
     return publicOrder(saveOrder(order));
   }
 
-  function markOrderPaid(orderId, { sessionId, grantToken, paymentIntentId } = {}) {
+  function attachWechatPayment(orderId, { appId, openId } = {}) {
+    const order = loadOrder(orderId);
+    if (!order || order.stripeSessionId || order.wechat || !/^wx[a-fA-F0-9]{16}$/.test(String(appId || "")) || !openId) return null;
+    order.wechat = {
+      appId,
+      tradeNo: order.id.replace(/-/g, ""),
+      openIdHash: crypto.createHash("sha256").update(openId).digest("hex"),
+      transactionId: ""
+    };
+    return publicOrder(saveOrder(order));
+  }
+
+  function markOrderPaid(orderId, { sessionId, grantToken, paymentIntentId, wechatTradeNo, wechatTransactionId } = {}) {
     const order = loadOrder(orderId);
     if (!order) return null;
     if (["refunded", "disputed", "dispute_lost"].includes(order.status)) return null;
     if (grantToken && grantToken !== order.grantToken) return null;
-    if (sessionId && order.stripeSessionId && order.stripeSessionId !== sessionId) return null;
+    if (sessionId && (order.wechat || order.stripeSessionId !== sessionId)) return null;
+    if (wechatTradeNo && (!order.wechat || order.wechat.tradeNo !== wechatTradeNo || !wechatTransactionId
+      || (order.wechat.transactionId && order.wechat.transactionId !== wechatTransactionId))) return null;
     order.paid = true;
     order.status = "paid";
     order.paidAt ||= new Date().toISOString();
     if (sessionId) order.stripeSessionId = sessionId;
     if (paymentIntentId) order.stripePaymentIntentId = stripeObjectId(paymentIntentId, "pi");
+    if (wechatTradeNo) order.wechat.transactionId = wechatTransactionId;
+    return publicOrder(saveOrder(order));
+  }
+
+  function markWechatRefunded(orderId, transactionId) {
+    const order = loadOrder(orderId);
+    if (!order?.wechat || order.wechat.transactionId !== transactionId || order.status === "refunded") return null;
+    order.paid = false;
+    order.status = "refunded";
     return publicOrder(saveOrder(order));
   }
 
@@ -378,8 +421,9 @@ function createFamilyBookStore({ root } = {}) {
   function getEntitlement({ orderId, grantToken, sessionId }) {
     const order = loadOrder(orderId);
     if (!order) return { paid: false, reason: "order_not_found" };
+    if (!grantToken && !sessionId) return { paid: false, reason: "proof_required" };
     if (grantToken && grantToken !== order.grantToken) return { paid: false, reason: "invalid_grant" };
-    if (sessionId && order.stripeSessionId && order.stripeSessionId !== sessionId) return { paid: false, reason: "session_mismatch" };
+    if (sessionId && order.stripeSessionId !== sessionId) return { paid: false, reason: "session_mismatch" };
     return {
       paid: order.paid === true,
       order: publicOrder(order),
@@ -425,10 +469,12 @@ function createFamilyBookStore({ root } = {}) {
     MAX_PAGES,
     SHARE_TTL_MS,
     attachStripeSession,
+    attachWechatPayment,
     createOrder,
     createShare,
     getEntitlement,
     getShareByCode,
+    getSharePageByToken,
     getShareByToken,
     listShareIndex,
     loadOrder,
@@ -437,6 +483,7 @@ function createFamilyBookStore({ root } = {}) {
     markOrderDisputed,
     markOrderPaymentFailed,
     markOrderRefunded,
+    markWechatRefunded,
     paidOrderForDownload,
     publicOrder,
     saveDeliveryEmail,
