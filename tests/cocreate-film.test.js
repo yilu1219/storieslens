@@ -175,7 +175,7 @@ test("render API completes without video keys and keeps unpaid state honest", { 
   assert.equal(film.response.headers["X-Robots-Tag"] || film.response.headers["x-robots-tag"], "noindex, nofollow, noarchive");
 });
 
-test("co-create film routes and homepage CTA are wired, without breaking parent or teacher book entries", () => {
+test("co-create film routes and homepage CTA are wired", () => {
   const server = read("server.js");
   const html = read("cocreate-film.html");
   const js = read("cocreate-film.js");
@@ -194,10 +194,11 @@ test("co-create film routes and homepage CTA are wired, without breaking parent 
   assert.doesNotMatch(js, /yu-mentor\.js/);
   assert.doesNotMatch(html + js, /fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr|unpkg\.com/);
   assert.match(index, /href="start\.html\?mode=squad&amp;storyLang=en&amp;uiLang=en&amp;output=film"/);
-  assert.match(index, /data-audience="together-primary"/);
-  assert.match(index, /href="\/photos-to-ebook\?locale=en#artwork-upload-start"/);
+  assert.match(index, /data-audience="film-squad"/);
+  assert.match(index, /href="start\.html\?mode=squad&amp;storyLang=en&amp;uiLang=en&amp;output=book"/);
+  assert.match(index, /data-audience="story-solo"/);
   assert.match(index, /href="teacher-book\?locale=en"/);
-  assert.equal((index.match(/class="choice-card /g) || []).length, 3);
+  assert.equal((index.match(/class="choice-card /g) || []).length, 2);
   assert.match(homeJs, /homepage_audience_selected/);
   assert.match(studio, /cocreate-film\.html/);
 });

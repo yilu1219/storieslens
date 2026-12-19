@@ -9,11 +9,11 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="语镜故事" />
-    <meta name="description" content="从一幅画、一段话或一个声音开始，在羽大师的引导下创作水墨故事、连环画、绘本或故事电影。" />
+    <meta name="description" content="从一幅画、一段话或一个念头开始，自己或与亲友一起写故事、做电子书和故事电影。" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="192x192" href="assets/app-icon-192.png" />
     <link rel="stylesheet" href="family-flow.css?v=20260916-6" />
-    <link rel="stylesheet" href="chinese-studio.css?v=20261110-parent-book-1" />
+    <link rel="stylesheet" href="chinese-studio.css?v=20261219-compact-home" />
     <link rel="stylesheet" href="yu-profile.css?v=20260915-3" />
     <link rel="stylesheet" href="pwa.css" />
     <title>中文创作馆 · 语镜故事</title>
@@ -25,7 +25,6 @@
         <span><strong>语镜故事</strong><small>中文创作馆</small></span>
       </a>
       <div class="flow-header-actions">
-        <a href="start.html?mode=squad&amp;storyLang=zh&amp;from=chinese-studio">多人创作</a>
         <a class="studio-switch" href="app.html?locale=en">English Studio</a>
         <a href="my-stories.html">我的作品</a>
       </div>
@@ -36,8 +35,8 @@
         <div class="chinese-hero">
           <div class="chinese-hero-copy">
             <p class="chinese-eyebrow">语镜中文创作馆</p>
-            <h1 id="start-title"><span>一笔入境，</span><br /><em><span>万象成篇。</span></em></h1>
-            <p>上传一幅画或照片，也可以写下、说出一个念头。羽大师先问三个问题，再陪你把自己的想法写成故事。</p>
+            <h1 id="start-title"><span>一笔如镜，</span><br /><em><span>万象成篇。</span></em></h1>
+            <p>一幅画、一段文字，或一个念头，都能成为你的故事。</p>
             <button class="yu-profile-trigger chinese-yu-trigger" type="button" data-yu-profile-open><img src="assets/yu-sage-v1.png" alt="" /><span><strong>认识羽大师</strong><small>会提问、会朗读，也会陪你把想法说清楚</small></span></button>
             <div class="chinese-promise"><span>羽大师提问</span><i>→</i><span>你亲自回答</span><i>→</i><strong>作品始终属于你</strong></div>
           </div>
@@ -45,46 +44,32 @@
         </div>
 
 
-        <div class="chinese-book-entries">
-          <a class="chinese-parent-book-entry" href="/照片成为电子书">
-            <small>照片做成电子书</small>
-            <strong>把孩子的画和作文照片做成电子书</strong>
-            <span>预览和短片免费。正式电子版 ¥19.9（约 $2.99）。印刷可选软壳 ¥129 或精美硬壳 ¥199 →</span>
-          </a>
-          <a class="chinese-parent-book-entry chinese-teacher-book-entry" href="teacher-book.html">
-            <small>教师班级出书</small>
-            <strong>上传学生作业，做成可分享给家长的班级电子书</strong>
-            <span>教师免费预览并生成私密链接。家长可翻阅后选择电子版，或在付款前选择软壳 / 精美硬壳 →</span>
-          </a>
-          <a class="chinese-parent-book-entry chinese-cocreate-film-entry" href="cocreate-film.html">
-            <small>共创电影</small>
-            <strong>邀请同伴一起加场景，一键做成短片</strong>
-            <span>私密链接或短码即可加入。预览免费；若未接通 AI 视频，仍会生成可播放的画面运动 MP4 →</span>
-          </a>
-        </div>
-        <section class="chinese-creation-paths" aria-labelledby="chinese-creation-paths-title">
-          <div class="chinese-creation-paths-heading">
-            <p>选择创作方式</p>
-            <h2 id="chinese-creation-paths-title">选择一个人写，或与他人共创。</h2>
-            <span>两种方式都可以继续做成书或电影。</span>
+        <section class="chinese-creation-paths" aria-label="选择写故事或做电影">
+          <div class="chinese-creation-path-grid">
+            <article class="chinese-creation-path path-story">
+              <small>01 · 故事 / 电子书</small>
+              <h2>写我的故事</h2>
+              <p>从画作、手稿或一句话开始，写成自己的书。</p>
+              <div class="chinese-creation-actions">
+                <a href="chinese-studio.html?output=book#chinese-solo-start" data-chinese-mode="story-solo">个人创作 <span aria-hidden="true">↗</span></a>
+                <a href="start.html?mode=squad&amp;storyLang=zh&amp;from=chinese-studio&amp;output=book" data-chinese-mode="story-squad">多人共创 <span aria-hidden="true">↗</span></a>
+              </div>
+            </article>
+            <article class="chinese-creation-path path-film">
+              <small>02 · 故事电影</small>
+              <h2>做一部电影</h2>
+              <p>让故事成为镜头，自己完成或邀请亲友一起拍。</p>
+              <div class="chinese-creation-actions">
+                <a href="chinese-studio.html?output=film#chinese-solo-start" data-chinese-mode="film-solo">个人创作 <span aria-hidden="true">↗</span></a>
+                <a href="cocreate-film.html" data-chinese-mode="film-squad">多人共创 <span aria-hidden="true">↗</span></a>
+              </div>
+            </article>
           </div>
-          <nav class="chinese-creation-path-grid" aria-label="选择独立创作或多人创作">
-            <a class="chinese-creation-path path-solo" href="#chinese-solo-start" data-chinese-mode="solo">
-              <small>01 · SOLO</small><strong>独立创作</strong>
-              <p>和羽大师一问一答，自己决定人物、文字与画面。</p>
-              <span>可选择：故事书／故事电影 <b aria-hidden="true">→</b></span>
-            </a>
-            <a class="chinese-creation-path path-squad" href="start.html?mode=squad&amp;storyLang=zh&amp;from=chinese-studio" data-chinese-mode="squad">
-              <small>02 · STORY SQUAD</small><strong>多人创作</strong>
-              <p>邀请家人或朋友轮流续写，共用人物、世界和画面风格。</p>
-              <span>可选择：共创书／故事电影 <b aria-hidden="true">→</b></span>
-            </a>
-          </nav>
         </section>
 
         <form class="spark-form chinese-spark-form" id="chinese-solo-start" data-create-form novalidate>
           <div class="spark-heading">
-            <div><span>第一步</span><strong>带来你的第一笔灵感</strong></div>
+            <div><span>第一步</span><strong data-chinese-start-heading>带来你的第一笔灵感</strong></div>
             <b>免费体验</b>
           </div>
 
@@ -329,6 +314,6 @@
     <script src="writing-import.js?v=20260916-2"></script>
     <script src="mentor-revision.js?v=20260915-1"></script>
     <script src="natural-voice.js?v=20260922-clear-energy-1"></script>
-    <script src="h5-app.js?v=20260922-clear-energy-1"></script>
+    <script src="h5-app.js?v=20261219-compact-home"></script>
   </body>
 </html>

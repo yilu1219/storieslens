@@ -166,10 +166,9 @@ test("parent book page, routes, and homepage entry are wired for China and inter
   assert.match(html, /artwork-prepare\.js/);
   assert.doesNotMatch(html.split("price-grid")[0], /¥19\.9|¥129|¥199/);
   assert.match(html, /¥19\.9/);
-  assert.match(index, /href="\/photos-to-ebook\?locale=en#artwork-upload-start"/);
-  assert.match(index, /data-audience="drawing-book"/);
+  assert.match(index, /href="app\.html\?legacy=1&amp;locale=en&amp;output=book"/);
+  assert.match(index, /data-audience="story-solo"/);
   assert.match(homeJs, /homepage_audience_selected/);
-  assert.match(read("chinese-studio.html"), /照片成为电子书/);
   assert(fs.existsSync(path.join(root, "vendor/pdf-lib.min.js")));
   assert.equal(MAX_PAGES, 24);
 });

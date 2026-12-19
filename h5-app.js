@@ -6,6 +6,10 @@
   const workshopMode = params.get("workshop") === "cn";
   const requestedLocale = params.get("locale");
   const forcedLocale = document.body.dataset.studioLanguage;
+  if (forcedLocale === "zh" && (
+    ["book", "film"].includes(params.get("output")) || workshopMode ||
+    params.has("focus") || params.get("source") === "script" || params.get("simple") === "1"
+  )) document.body.classList.add("chinese-solo-flow");
   let locale = forcedLocale === "zh" ? "zh" : (requestedLocale === "zh" || requestedLocale === "en"
     ? requestedLocale
     : (localStorage.getItem("storieslens_locale") === "zh" ? "zh" : "en"));
@@ -391,6 +395,14 @@
     $$('[data-locale]').forEach((button) => button.classList.toggle("active", button.dataset.locale === locale));
     $$('[data-t]').forEach((element) => { element.textContent = t(element.dataset.t); });
     $$('[data-placeholder-t]').forEach((element) => { element.placeholder = t(element.dataset.placeholderT); });
+    const chineseStartHeading = $("[data-chinese-start-heading]");
+    if (chineseStartHeading) {
+      chineseStartHeading.textContent = params.get("output") === "film"
+        ? "从你的故事开始，做一部电影"
+        : params.get("output") === "book"
+          ? "从你的故事开始，做成一本书"
+          : "带来你的第一笔灵感";
+    }
     if (params.get("source") === "script") {
       $("[data-writing-original] span").textContent = locale === "zh" ? "确认原剧本，直接制作电影" : "Confirm my original script · make a film";
       if (locale === "en") {
@@ -398,6 +410,11 @@
         $("[data-t='existing-writing-panel-title']").textContent = "Bring your script";
         $("[data-t='existing-writing-paste']").textContent = "Or paste the script";
       }
+    }
+    if (params.get("output") === "film" && params.get("simple") !== "1" && locale === "en") {
+      $("[data-t='start-title-one']").textContent = "Your film";
+      $("[data-t='start-title-two']").textContent = "starts with your story.";
+      $("[data-t='start-intro']").textContent = "Upload a drawing or draft, or begin with words or voice. Keep your original; Yu’s guidance is optional.";
     }
     if (params.get("simple") === "1" && locale === "en") {
       $("[data-t='start-kicker']").textContent = "START WITH YOUR IDEA";
@@ -1266,11 +1283,12 @@
   function showStoryPathStage() {
     const setting = mentorReviewedDraft || assembleMentorDraft();
     $("[data-path-setting]").textContent = setting;
-    selectedOutputFormat = "";
-    $$('[name="story-output"]').forEach((input) => { input.checked = false; });
+    selectedOutputFormat = ["book", "film"].includes(params.get("output")) ? params.get("output") : "";
+    $$('[name="story-output"]').forEach((input) => { input.checked = input.value === selectedOutputFormat; });
     const confirm = $("[data-confirm-story-path]");
-    if (confirm) confirm.disabled = true;
-    $("[data-chinese-book-style]")?.setAttribute("hidden", "");
+    if (confirm) confirm.disabled = !selectedOutputFormat;
+    const bookStyle = $("[data-chinese-book-style]");
+    if (bookStyle) bookStyle.hidden = selectedOutputFormat !== "book";
     showStage("story-path");
     window.StoriesLensAnalytics?.track("story_form_choice_shown", { language: locale, mode: "solo" });
   }

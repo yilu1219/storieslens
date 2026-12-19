@@ -14,7 +14,7 @@ test("Yu training profile remains available in the creator flow while the homepa
   assert(app.includes("data-yu-profile-open"));
   assert(app.includes("assets/yu-feather-mark.svg"));
   assert(app.includes("yu-profile.js"));
-  assert.equal((homepage.match(/class="choice-card /g) || []).length, 3);
+  assert.equal((homepage.match(/class="choice-card /g) || []).length, 2);
 });
 
 test("Yu profile explains verifiable training layers without false endorsement claims", () => {

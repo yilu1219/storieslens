@@ -75,16 +75,17 @@ const checkoutJs = read("checkout.js");
 const safetyClientJs = read("safety-client.js");
 const showcaseHtml = htmlByFile["showcase.html"];
 
-assert((indexHtml.match(/class="choice-card /g) || []).length === 3, "Homepage should show exactly three cinematic choices");
-assert((indexHtml.match(/class="choice-action"/g) || []).length === 3, "Each choice should have one main action");
+assert((indexHtml.match(/class="choice-card /g) || []).length === 2, "Homepage should show two clear cinematic choices");
+assert((indexHtml.match(/class="choice-action"/g) || []).length === 4, "Story and film should each offer solo and shared creation");
 assert(indexHtml.includes('href="chinese-studio.html"'), "Language switch should retain the existing Chinese studio");
-assert(indexHtml.includes("Start with what you have. Make something extraordinary."), "Homepage should begin with the creator's starting material");
-assert(indexHtml.includes("You create. AI helps."), "Homepage should put the creator first");
+assert(indexHtml.includes("Make your story a book or film."), "Homepage should name the output directly");
+assert(!indexHtml.includes("You create. AI helps.") && !indexHtml.includes("Start with what you have. Make something extraordinary."), "Homepage hero should stay concise");
 assert(indexHtml.includes('assets/storybook-before-kiwi-v1.jpg') && indexHtml.includes('assets/storybook-after-kiwi-v1.jpg'), "Book choice should show authentic Kiwi before and after");
 assert(indexHtml.includes('assets/changkong-preview.jpg') && indexHtml.includes('https://www.youtube.com/watch?v=-ntFLezqfe8'), "Film choice should show the authorized Chang Kong film and its source");
-assert(indexHtml.includes('assets/hero-en-art-to-story-triptych-v1.jpg') && indexHtml.includes('Start with an image'), "One-image story path should lead into Yu's writing flow");
-assert(indexHtml.includes('Write and approve scenes together → make an AI film.'), "Together choice should lead into the approved AI film flow");
+assert(indexHtml.includes('href="app.html?legacy=1&amp;locale=en&amp;output=book"') && indexHtml.includes('href="app.html?legacy=1&amp;locale=en&amp;output=film"'), "Solo book and film should lead into Yu's writing flow");
+assert(indexHtml.includes('href="start.html?mode=squad&amp;storyLang=en&amp;uiLang=en&amp;output=book"') && indexHtml.includes('href="start.html?mode=squad&amp;storyLang=en&amp;uiLang=en&amp;output=film"'), "Shared book and film should lead into their respective setup flows");
 assert(indexHtml.includes('href="teacher-book?locale=en"') && indexHtml.includes('href="https://lightyearstory.com/en"'), "Secondary paths should lead to the teacher ebook and Lightyear Story");
+assert(indexHtml.includes("bulletin board photos into an ebook"), "Teacher path should explain the class ebook with a concrete classroom example");
 
 [
   "STORIESLENS ORIGINALS",
@@ -320,13 +321,14 @@ assert(ccssStandards.some((standard) => standard.code === "W.4.3"), "CCSS librar
 assert(ccssStandards.every((standard) => Array.isArray(standard.keywords)), "CCSS standards should include keyword arrays");
 
 [
-  '<h2>Book</h2>', '<h2>Story</h2>', '<h2>Together</h2>',
-  'Handwritten pages → a book. Review every word with Yu.',
-  'One drawing or photo → your own words, guided by Yu.',
-  'Write and approve scenes together → make an AI film.',
-  'href="/photos-to-ebook?locale=en#artwork-upload-start"',
-  'href="app.html?legacy=1&amp;locale=en"',
+  '<h2>Start My Story</h2>', '<h2>Make a Film</h2>',
+  'Begin with a drawing, a draft, or one idea. Make a book.',
+  'Turn your story into scenes, on your own or with others.',
+  'On My Own', 'With Others',
+  'href="app.html?legacy=1&amp;locale=en&amp;output=book"',
+  'href="app.html?legacy=1&amp;locale=en&amp;output=film"',
   'href="start.html?mode=squad&amp;storyLang=en&amp;uiLang=en&amp;output=film"',
+  'href="start.html?mode=squad&amp;storyLang=en&amp;uiLang=en&amp;output=book"',
   'href="teacher-book?locale=en"', 'href="privacy-policy.html"',
   'href="child-safety-notice.html"', 'href="portal-home.css?', 'src="portal-home.js?'
 ].forEach((token) => assert(indexHtml.includes(token), `Homepage should include: ${token}`));
@@ -386,9 +388,11 @@ assert(serverJs.includes('"japanese-handpainted"') && read("platform-api.js").in
   "data-chinese-idea-entry",
   "说或写下一个想法"
 ].forEach((token) => assert(chineseStudioHtml.includes(token), `Chinese studio should include: ${token}`));
-assert(chineseStudioHtml.includes('data-chinese-mode="solo"') && chineseStudioHtml.includes('href="#chinese-solo-start"'), "Chinese entrance should offer a native SOLO path without replacing its ink-style cover");
-assert(chineseStudioHtml.includes('data-chinese-mode="squad"') && chineseStudioHtml.includes('start.html?mode=squad&amp;storyLang=zh'), "Chinese entrance should offer the same Story Squad path in Chinese");
-assert(chineseStudioHtml.includes("两种方式都可以继续做成书或电影") && chineseStudioHtml.includes("故事书／故事电影") && chineseStudioHtml.includes("共创书／故事电影"), "Both Chinese creation paths should clearly offer book or film outcomes");
+assert(chineseStudioHtml.includes("一笔如镜，") && chineseStudioHtml.includes("万象成篇。") && read("chinese-studio.css").includes('hero-zh-wuxia-ink-v1.png'), "Chinese page should keep its water-ink hero and chosen title");
+assert(["story-solo", "story-squad", "film-solo", "film-squad"].every((mode) => chineseStudioHtml.includes(`data-chinese-mode="${mode}"`)), "Chinese story and film cards should each offer solo and shared creation");
+assert(chineseStudioHtml.includes('chinese-studio.html?output=book#chinese-solo-start') && chineseStudioHtml.includes('chinese-studio.html?output=film#chinese-solo-start'), "Chinese solo paths should keep the creator in the existing studio");
+assert(chineseStudioHtml.includes('start.html?mode=squad&amp;storyLang=zh&amp;from=chinese-studio&amp;output=book') && chineseStudioHtml.includes('href="cocreate-film.html"'), "Chinese shared paths should reach the existing book and film flows");
+assert(!chineseStudioHtml.includes('chinese-more-paths') && read("chinese-studio.css").includes('.chinese-studio:not(.chinese-solo-flow) .chinese-spark-form { display: none; }'), "Chinese landing should end with its two choices and reveal the intake only after a creator chooses a path");
 assert(!chineseStudioHtml.includes("MAP"), "Chinese studio should not expose the English MAP learning profile");
 
 [
@@ -592,7 +596,7 @@ assert(founderLabHtml.includes("Local validation only"), "Founder dashboard shou
 assert(founderLabHtml.includes("Three experiments before building more"), "Founder dashboard should prioritize evidence-building experiments");
 assert(betaInterestHtml.includes("it does not create an account or charge money"), "Pricing test should clearly disclose that it is not a live checkout");
 assert(betaInterestHtml.includes("pricing_intent_recorded"), "Pricing test should record an explicit, non-revenue intent event");
-assert(indexHtml.includes('data-audience="drawing-book"'), "Homepage book entrance should lead to the English manuscript-to-PDF flow");
+assert(["story-solo", "story-squad", "film-solo", "film-squad"].every((audience) => indexHtml.includes(`data-audience="${audience}"`)), "Homepage should offer solo and shared paths for both outcomes");
 assert(checkoutHtml.includes("Creator or guardian checkout"), "Checkout should support adult creators and guardian purchases for minors");
 assert(checkoutHtml.includes("No subscription"), "Checkout should clarify that Story Pass is not a subscription");
 assert(checkoutJs.includes('fetch("/api/checkout-link"'), "Checkout should request a server-created Stripe Checkout Session");

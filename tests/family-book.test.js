@@ -462,15 +462,14 @@ test("parent and teacher pages, share links, and homepage entries are wired with
   assert.match(shareJs, /family-print-hardcover/);
   assert.match(shareJs, /\/api\/family-book\/email/);
   assert.doesNotMatch(shareJs, /offerId === "family-print"/);
-  assert.match(index, /href="\/photos-to-ebook\?locale=en#artwork-upload-start"/);
+  assert.match(index, /href="app\.html\?legacy=1&amp;locale=en&amp;output=book"/);
   assert.match(index, /href="teacher-book\?locale=en"/);
-  assert.match(index, /<h2>Book<\/h2>/);
+  assert.match(index, /<h2>Start My Story<\/h2>/);
   assert.match(homeJs, /homepage_audience_selected/);
   assert.doesNotMatch(homeJs, /¥19\.9|¥129|¥199|hardcover|softcover/);
   assert.doesNotMatch(index, /¥|hardcover|softcover/);
   assert.match(parentHtml, /¥19\.9/);
   assert.match(parentHtml, /¥199/);
-  assert.match(read("chinese-studio.html"), /teacher-book\.html/);
   assert.match(envExample, /STRIPE_PRICE_FAMILY_DIGITAL=/);
   assert.match(envExample, /STRIPE_PRICE_FAMILY_PRINT=/);
   assert.match(envExample, /STRIPE_PRICE_FAMILY_PRINT_SOFTCOVER=/);

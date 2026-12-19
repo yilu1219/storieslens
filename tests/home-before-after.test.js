@@ -11,7 +11,7 @@ test("Book choice shows authentic Kiwi original and finished art without a full 
   const section = html.match(/<article class="choice-card book-card">[\s\S]*?<\/article>/)?.[0] || "";
   assert.match(section, /ORIGINAL/);
   assert.match(section, /BOOK/);
-  assert.match(section, /Handwritten pages → a book\. Review every word with Yu\./);
+  assert.match(section, /Begin with a drawing, a draft, or one idea\. Make a book\./);
   assert.doesNotMatch(html, /Winnie|Lee/);
   for (const image of ["storybook-before-kiwi-v1.jpg", "storybook-after-kiwi-v1.jpg"]) {
     assert.match(section, new RegExp(image.replace(/\./g, "\\.")));
