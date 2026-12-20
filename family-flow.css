@@ -934,6 +934,7 @@ a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 }
 
 .phone-preview-notice { padding: 10px 16px; color: #fff; background: #102f29; text-align: center; font: 700 12px/1.4 var(--sans); }
+.static-phone-preview .flow-header-actions > a { display: none !important; }
 .static-phone-preview [data-continue],
 .static-phone-preview [data-checkout],
 .static-phone-preview [data-choose-illustration],

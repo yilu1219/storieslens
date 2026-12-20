@@ -35,7 +35,7 @@
     const hasWork = Boolean(work.draft || setup.seed || dna.inspiration || image.imageUrl || video.videoUrl);
     if (!hasWork) return null;
     const seed = dna.inspiration || setup.seed || work.draft || "My Story";
-    const title = String(seed).split(/[.!?。！？\n]/)[0].trim().slice(0, 80) || "My Story";
+    const title = work.storyTitle || dna.storyTitle || String(seed).split(/[.!?。！？\n]/)[0].trim().slice(0, 80) || "My Story";
     return {
       title,
       language: setup.storyLanguage || "en",
@@ -47,7 +47,7 @@
       storyDna: dna,
       coverImageUrl: image.imageUrl || "",
       scenes: work.draft ? [{ id: "scene-1", title: "First scene", text: work.draft, caption: work.draft.slice(0, 500), imageUrl: image.imageUrl || "", videoUrl: video.videoUrl || "", duration: 6, transition: "fade" }] : [],
-      clientSnapshot: { setup, savedAt: new Date().toISOString() }
+      clientSnapshot: { setup, savedAt: work.savedAt || setup.createdAt || "" }
     };
   }
 
@@ -69,7 +69,7 @@
     let projectId = localStorage.getItem(PROJECT_ID_KEY);
     try {
       let result;
-      if (projectId) result = await api(`/api/projects/${encodeURIComponent(projectId)}`, { method: "PATCH", body: JSON.stringify(snapshot) });
+      if (projectId) result = await api(`/api/projects/${encodeURIComponent(projectId)}`, { method: "PATCH", body: JSON.stringify({ title: snapshot.title, draft: snapshot.draft, storyDna: snapshot.storyDna }) });
       else result = await api("/api/projects", { method: "POST", body: JSON.stringify(snapshot) });
       projectId = result.project.id;
       localStorage.setItem(PROJECT_ID_KEY, projectId);
@@ -99,7 +99,7 @@
   }
 
   function startAutoSync() {
-    if (syncTimer) return;
+    if (syncTimer || window.StoriesLensStaticPreview || /\/(?:app(?:\.html)?|create)$/.test(location.pathname)) return;
     getSession().then(() => syncLocalProject()).catch(() => {});
     syncTimer = window.setInterval(() => syncLocalProject(), 20000);
     document.addEventListener("visibilitychange", () => {

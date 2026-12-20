@@ -13,3 +13,17 @@ test('static phone preview never sends an artwork image to an API', async () => 
   await assert.rejects(window.StoriesLensArtworkSafety.convertHeicOnServer({ name: 'drawing.heic' }), /heic_server_conversion_unavailable/);
   assert.equal(calls, 0);
 });
+
+test('static phone preview does not start account sync requests', () => {
+  let requests = 0;
+  let intervals = 0;
+  const window = { StoriesLensStaticPreview: true, setInterval: () => { intervals += 1; } };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'platform-client.js'), 'utf8'), {
+    window,
+    document: { readyState: 'complete' },
+    location: { pathname: '/storieslens/app.html' },
+    fetch: () => { requests += 1; }
+  });
+  assert.equal(requests, 0);
+  assert.equal(intervals, 0);
+});
