@@ -23,7 +23,7 @@
     <meta name="description" content="Upload one creation, answer three questions, and see your first signed story page." />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="192x192" href="assets/app-icon-192.png" />
-    <link rel="stylesheet" href="family-flow.css?v=20261220-instant-story-1" />
+    <link rel="stylesheet" href="family-flow.css?v=story-panels-1" />
     <link rel="stylesheet" href="yu-profile.css?v=20260915-3" />
     <link rel="stylesheet" href="pwa.css" />
     <title>Create a Story · StoriesLens</title>
@@ -70,6 +70,7 @@
           </label>
           <div class="drawing-motion-tools" data-drawing-motion-tools hidden><button type="button" data-replay-drawing>Watch my drawing move ↻</button><small>The original picture gets a gentle camera move. No new image is made yet.</small></div>
           <label class="drawing-age" data-drawing-age hidden><span>How old is the creator?</span><select data-age-band><option value="">Choose an age range</option><option value="5-6">5–6</option><option value="7-8">7–8</option><option value="9-12">9–12</option><option value="13-17">13–17</option><option value="18+">18 or older</option></select><small>Questions start at this level, then follow the creator’s answers. A parent can type the child’s exact words.</small></label>
+          <fieldset class="drawing-shape" data-drawing-shape hidden><legend>What did you draw?</legend><label><input type="radio" name="drawing-shape" value="scene" checked /><span><strong>One picture or idea</strong><small>Help me imagine what happens.</small></span></label><label><input type="radio" name="drawing-shape" value="panels" /><span><strong>A story with several moments</strong><small>My drawing already tells a story.</small></span></label></fieldset>
           <p class="privacy-note" data-t="privacy-note">Location and camera information are removed before the image is used.</p>
           <p class="drawing-ready-note" data-drawing-ready hidden>Your drawing is ready. Add a nickname, then tell one thing that happens in it.</p>
           <p class="beta-photo-note" data-t="beta-photo-note">PRIVATE BETA · Personal photos may become a private book or video. Use only photos you have permission to use.</p>
@@ -353,6 +354,6 @@
     <script src="writing-import.js?v=20260916-2"></script>
     <script src="mentor-revision.js?v=20260915-1"></script>
     <script src="natural-voice.js?v=20260922-clear-energy-1"></script>
-    <script src="h5-app.js?v=20261220-instant-story-1"></script>
+    <script src="h5-app.js?v=story-panels-1"></script>
   </body>
 </html>

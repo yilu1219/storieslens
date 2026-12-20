@@ -252,6 +252,15 @@ a { -webkit-tap-highlight-color: transparent; }
 .drawing-age > span { font-weight: 800; }
 .drawing-age select { width: 100%; min-height: 50px; padding: 0 12px; border: 1px solid #9db6a7; border-radius: 10px; background: #fff; font: 16px var(--sans); }
 .drawing-age small { color: #51665a; font: 13px/1.4 var(--sans); }
+.drawing-shape { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 12px 0 0; padding: 0; border: 0; font-family: var(--sans); }
+.drawing-shape[hidden] { display: none; }
+.drawing-shape legend { margin-bottom: 8px; font-weight: 800; }
+.drawing-shape label { display: flex; gap: 9px; align-items: flex-start; padding: 12px; border: 1px solid #cbd7cd; border-radius: 13px; background: #fff; cursor: pointer; }
+.drawing-shape label:has(input:checked) { border-color: var(--accent); background: #e9f4ed; }
+.drawing-shape input { margin-top: 4px; accent-color: var(--accent); }
+.drawing-shape span { display: grid; gap: 3px; }
+.drawing-shape small { color: var(--muted); font: 12px/1.35 var(--sans); }
+@media (max-width: 540px) { .drawing-shape { grid-template-columns: 1fr; } }
 .drawing-motion-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; font-family: var(--sans); }
 .drawing-motion-tools button { min-height: 48px; padding: 0 17px; border: 0; border-radius: 12px; color: #fff; background: var(--accent); font: 750 14px var(--sans); cursor: pointer; }
 .drawing-motion-tools small { flex: 1 1 210px; color: var(--muted); font: 12px/1.4 var(--sans); }

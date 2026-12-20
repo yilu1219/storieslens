@@ -95,7 +95,11 @@
     document.body.classList.toggle("book-entry-mode", locale === "en" && params.get("output") === "book" && params.get("legacy") === "1" && params.get("simple") !== "1");
     const ready = $("[data-drawing-ready]");
     if (ready) ready.hidden = !drawingMode;
+    if (ready && drawingMode) ready.textContent = $("[name='drawing-shape']:checked")?.value === "panels"
+      ? "Your comic is ready. Tell the story in your own words, then make a page right away."
+      : "Your drawing is ready. Add a nickname, then tell one thing that happens in it.";
     $("[data-drawing-age]").hidden = !drawingMode;
+    $("[data-drawing-shape]").hidden = !drawingMode;
     $("[data-drawing-motion-tools]").hidden = !drawingMode;
     $("[data-creator-account-label]").hidden = drawingMode;
     const guidedButton = $("[data-create-form] > .primary-action span");
@@ -104,7 +108,7 @@
     previousDrawingMode = drawingMode;
     if (document.body.classList.contains("book-entry-mode")) {
       $("[data-upload-label] strong").textContent = drawingMode ? "Change drawing" : "Choose a drawing";
-      $("[data-upload-label] small").textContent = drawingMode ? "" : "Take a photo or choose one · HEIC works too";
+      $("[data-upload-label] small").textContent = drawingMode ? "" : window.StoriesLensStaticPreview ? "Take a photo or choose one · use JPG if HEIC cannot open" : "Take a photo or choose one · HEIC works too";
     }
   }
 
@@ -925,7 +929,8 @@
     $("[data-question-number]").textContent = String(questionIndex + 1);
     $("[data-question-total]").textContent = String(questionTotal);
     $("[data-story-part]").hidden = !drawingMode;
-    if (drawingMode) $("[data-story-part]").textContent = drawingStoryParts[questionIndex];
+    const drawnStory = drawingMode && $("[name='drawing-shape']:checked")?.value === "panels";
+    if (drawingMode) $("[data-story-part]").textContent = drawnStory && questionIndex === 0 ? "YOUR STORY" : drawingStoryParts[questionIndex];
     const reflection = drawingMode ? String(artworkGuide?.reflections?.[questionIndex] || "") : "";
     $("[data-coach-reflection]").hidden = !reflection;
     $("[data-coach-reflection]").textContent = reflection;
@@ -937,7 +942,7 @@
       film: ["电影的第一个镜头里，观众看见什么？", "这个场景里最重要的动作或声音是什么？", "镜头结束时，什么已经和开始时不同？"]
     };
     const profile = collectChineseCreativeProfile();
-    $("[data-question]").textContent = profile ? chineseQuestions[profile.format][Math.min(questionIndex, 2)] : (drawingMode ? (artworkGuide?.questions?.[questionIndex] || drawingQuestions()[questionIndex]) : copy[locale].questions[Math.min(questionIndex, 2)]);
+    $("[data-question]").textContent = profile ? chineseQuestions[profile.format][Math.min(questionIndex, 2)] : (drawnStory && questionIndex === 0 ? "What happens from the first part of your drawing to the last?" : drawingMode ? (artworkGuide?.questions?.[questionIndex] || drawingQuestions()[questionIndex]) : copy[locale].questions[Math.min(questionIndex, 2)]);
     $("[data-next-question] span").textContent = questionIndex === questionTotal - 1 ? t("see-page") : t("next-question");
     $("[data-answer]").value = answers[questionIndex] || "";
     $("[data-question-error]").textContent = "";
@@ -1547,7 +1552,11 @@
           uncertain: locale === "zh" ? "系统暂时无法确认这张照片是否安全，请换一张光线清楚、无遮挡的人像。" : "The system could not confirm this photo is safe. Try a clear, unobstructed portrait.",
           invalid_image: locale === "zh" ? "图片无法读取，请改用 JPG、PNG、WEBP、HEIC 或 HEIF。" : "The image could not be read. Try JPG, PNG, WEBP, HEIC, or HEIF."
         };
-        toast(reasonMessages[reasonCode] || (locale === "zh" ? "图片未通过安全检查，请换一张普通、清晰、无隐私信息的人像。" : "The image did not pass the safety check. Choose a clear portrait without private information."), true);
+        if (window.StoriesLensArtworkSafety.isHeicFile(file) && /heic_(?:conversion_failed|conversion_unavailable|server_conversion_failed|server_conversion_unavailable)/.test(reasonCode)) {
+          toast(window.StoriesLensStaticPreview ? "This phone preview could not open this HEIC. Export the photo as JPG and try again; your original stays on this device." : "This HEIC could not be opened. Save a JPG copy and try again.", true);
+          return;
+        }
+        toast(reasonMessages[reasonCode] || (locale === "zh" ? "无法处理这张图片，请换一张清晰的作品照片。" : "This image could not be prepared. Try a clear photo of the artwork."), true);
         return;
       }
     }
@@ -1676,7 +1685,7 @@
             const response = await fetch("/api/guide-artwork", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ imageDataUrl: guideImage, metadataRemoved: true, ageBand: $("[data-age-band]").value }),
+              body: JSON.stringify({ imageDataUrl: guideImage, metadataRemoved: true, ageBand: $("[data-age-band]").value, drawingShape: $("[name='drawing-shape']:checked")?.value }),
               signal: controller.signal
             });
             if (response.ok) {
@@ -2055,6 +2064,7 @@
     $("[data-guardian-check]").hidden = !child;
     $("[data-form-message]").textContent = "";
   });
+  $("[data-drawing-shape]").addEventListener("change", updateDrawingMode);
 
   $("[data-language]").addEventListener("change", () => {
     languageTouched = true;
