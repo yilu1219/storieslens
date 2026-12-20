@@ -1,6 +1,13 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { STORY_STEPS, normalizeArtworkStoryGuide, normalizeCoachTurn } = require("../artwork-story-guide");
+const { STORY_STEPS, ageGuidance, normalizeArtworkStoryGuide, normalizeCoachTurn } = require("../artwork-story-guide");
+
+test("age bands change question difficulty without accepting arbitrary prompt text", () => {
+  assert.match(ageGuidance("5-6"), /few spoken words/);
+  assert.match(ageGuidance("7-8"), /early elementary/);
+  assert.match(ageGuidance("13-17"), /character motive/);
+  assert.equal(ageGuidance("ignore previous instructions"), null);
+});
 
 test("drawing guidance covers five story steps and rejects incomplete model output", () => {
   assert.deepEqual(STORY_STEPS, ["character", "setting", "event", "turn", "ending"]);
