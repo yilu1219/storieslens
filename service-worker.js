@@ -1,4 +1,4 @@
-const VERSION = "storieslens-pwa-v108-sports-history-20261008";
+const VERSION = "storieslens-pwa-v109-story-resume";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const APP_SHELL = [

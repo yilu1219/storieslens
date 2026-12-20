@@ -47,6 +47,7 @@
   let savedProjectId = "";
   let artworkPersistencePromise = null;
   let saveTimer = 0;
+  let projectSavePromise = Promise.resolve();
   let selectedComicTemplate = "";
   let selectedOutputFormat = "";
   let directOriginalMode = false;
@@ -1236,6 +1237,11 @@
     }
   }
 
+  function queueProjectSave(draft) {
+    projectSavePromise = projectSavePromise.catch(() => {}).then(() => saveProject(draft));
+    return projectSavePromise;
+  }
+
   function stopMentorSpeech() {
     if (mentorUtterance && "speechSynthesis" in window) window.speechSynthesis.cancel();
     mentorUtterance = null;
@@ -1516,7 +1522,12 @@
       answerCount: answers.length
     });
     recordLearningProgress(draft);
-    saveProject(draft);
+    queueProjectSave(draft);
+    const accountLink = $("[data-save-account]");
+    accountLink.hidden = Boolean(window.StoriesLensStaticPreview);
+    if (!accountLink.hidden) platform.getSession().then((session) => {
+      accountLink.querySelector("span").textContent = session.authenticated ? "Open My Stories · continue later" : "Sign in to save · continue later";
+    }).catch(() => {});
   }
 
   async function processArtwork(file) {
@@ -1935,19 +1946,27 @@
     $("[data-answer]").focus();
   });
 
-  $("[data-story-draft]").addEventListener("input", () => {
+  const scheduleStorySave = () => {
     window.clearTimeout(saveTimer);
-    saveTimer = window.setTimeout(() => {
-      saveLocalDraft($("[data-story-draft]").value.trim());
-      $("[data-save-status]").textContent = t("saved-device");
-    }, 450);
+    const draft = $("[data-story-draft]").value.trim();
+    saveLocalDraft(draft);
+    $("[data-save-status]").textContent = t("saved-device");
+    if (!window.StoriesLensStaticPreview) saveTimer = window.setTimeout(() => queueProjectSave($("[data-story-draft]").value.trim()), 650);
+  };
+  $("[data-story-draft]").addEventListener("input", scheduleStorySave);
+  $("[data-story-title]").addEventListener("input", scheduleStorySave);
+  $("[data-save-account]").addEventListener("click", async (event) => {
+    event.preventDefault();
+    window.clearTimeout(saveTimer);
+    try { await queueProjectSave($("[data-story-draft]").value.trim()); }
+    catch (_error) { $("[data-save-status]").textContent = "This draft could not be saved. Keep this page open and try again."; return; }
+    location.href = event.currentTarget.href;
   });
-
-  $("[data-story-title]").addEventListener("input", () => saveLocalDraft($("[data-story-draft]").value.trim()));
   const navigateWithDraft = async (event) => {
     event.preventDefault();
     const destination = event.currentTarget.href;
-    saveLocalDraft($("[data-story-draft]").value.trim());
+    window.clearTimeout(saveTimer);
+    await queueProjectSave($("[data-story-draft]").value.trim());
     try { await persistStoryReferenceHandoff(); } catch (_error) { /* The saved private project remains available. */ }
     location.href = destination;
   };

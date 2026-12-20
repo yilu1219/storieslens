@@ -814,6 +814,7 @@ a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
   .flow-brand small { display: none; }
   .flow-header-actions { gap: 10px; }
   .flow-header-actions > a { display: none; }
+  html:not(.static-phone-preview) .book-entry-mode .flow-header-actions > a { display: inline; font-size: 12px; }
   .language-toggle button { min-width: 43px; min-height: 35px; padding: 0 10px; }
   .flow-main { padding: 38px 0 58px; }
   .flow-intro,

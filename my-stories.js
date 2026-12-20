@@ -229,6 +229,9 @@
     });
     $("[data-invite-access]").hidden = !result.features?.inviteCodeAuth;
     $("[data-email-auth]").hidden = !result.features?.emailPhoneAuth;
+    $("[data-auth-method='email']").hidden = result.authDelivery?.email === "not-configured";
+    $("[data-auth-method='phone']").hidden = result.authDelivery?.phone === "not-configured";
+    if ($("[data-auth-method='email']").hidden && !$(`[data-auth-method='phone']`).hidden) $("[data-auth-method='phone']").click();
     const inviteField = $("[data-beta-invite]");
     const inviteInput = $("[data-beta-invite-code]");
     inviteField.hidden = false;
