@@ -51,6 +51,7 @@
   });
 
   async function convertHeicOnServer(file) {
+    if (window.StoriesLensStaticPreview) throw new Error("heic_server_conversion_unavailable");
     const rawDataUrl = await readAsDataUrl(file);
     const mime = /^data:image\/(?:heic|heif|heic-sequence|heif-sequence);base64,/i.test(rawDataUrl)
       ? rawDataUrl
@@ -132,6 +133,11 @@
   }
 
   async function reviewSanitizedArtwork(dataUrl) {
+    if (window.StoriesLensStaticPreview) {
+      const error = new Error("review_unavailable");
+      error.reasonCode = "review_unavailable";
+      throw error;
+    }
     const response = await fetch("/api/review-artwork", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -147,7 +153,7 @@
   }
 
   async function processArtwork(file) {
-    const sanitized = await removeMetadata(file);
+    const sanitized = await removeMetadata(file, { allowServerFallback: !window.StoriesLensStaticPreview });
     try {
       const review = await reviewSanitizedArtwork(sanitized.dataUrl);
       return { ...sanitized, review };

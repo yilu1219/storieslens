@@ -3,16 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>window.StoriesLensStaticPreview = true;</script>
     <title>My Story Premiere | StoriesLens</title>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="assets/storieslens-logo.png" />
     <link rel="stylesheet" href="pwa.css" />
+    <style>.phone-preview-notice{padding:10px 16px;background:#102f29;color:#fff;text-align:center;font:700 12px/1.4 Arial,sans-serif}</style>
     <style>
       :root{color-scheme:dark;--text:#f8f9ff;--muted:#b4c0d8;--line:#344a73;--mint:#78eac0;--gold:#ffd88b;--paper:#f5e8cf;--paperInk:#2a1e16}*{box-sizing:border-box}body{font-size:18px;margin:0;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,sans-serif;background:radial-gradient(circle at 70% 0,#28235d 0,transparent 36%),#050817}.shell{width:min(1160px,calc(100% - 30px));margin:auto;padding:24px 0 68px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{color:#fff;font-size:24px;font-weight:950;text-decoration:none}.top-actions{display:flex;gap:8px}.top-actions a,.language button{min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:999px;color:#fff;background:#0f1b39;text-decoration:none;display:inline-flex;align-items:center}.language{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:999px}.language button{min-width:42px;min-height:30px;padding:0;border:0;background:transparent}.language button.is-active{color:#07121c;background:#fff}.hero{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end;padding:58px 0 24px}.eyebrow{color:var(--mint);font-size:15px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}.hero h1{margin:10px 0 8px;font-family:Georgia,serif;font-size:clamp(44px,7vw,72px);line-height:1}.hero p{margin:0;color:var(--muted);font-size:20px}.formats{display:flex;gap:8px}.formats button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:11px;color:#fff;background:#101d40;font:inherit;font-weight:850;cursor:pointer}.formats button.active{border-color:var(--mint);color:#07141d;background:var(--mint)}.workspace{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.6fr);gap:16px}.book{min-height:600px;padding:clamp(24px,5vw,56px);border-radius:20px;color:var(--paperInk);background:linear-gradient(135deg,#f8edd8,#ead9bb);box-shadow:0 28px 90px rgba(0,0,0,.38)}.book h2{margin:0 0 6px;font-family:Georgia,serif;font-size:40px}.credit{color:#745d49;font-size:15px;font-weight:850}.book img{width:100%;max-height:340px;margin:24px 0;border-radius:12px;object-fit:cover;box-shadow:0 14px 30px rgba(55,35,19,.18)}.story{white-space:pre-wrap;font-family:Georgia,serif;font-size:21px;line-height:1.8}.film{display:none;min-height:600px;padding:20px;border:1px solid var(--line);border-radius:20px;background:#050b1d}.film.active{display:grid;place-items:center}.film video,.film img{width:100%;max-height:560px;border-radius:12px;object-fit:contain}.film-empty{text-align:center;color:var(--muted);line-height:1.6}.side{display:grid;align-content:start;gap:12px}.card{padding:19px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,rgba(20,35,76,.95),rgba(8,16,35,.94))}.card h3{margin:0 0 8px}.card p,.card li{color:var(--muted);line-height:1.55}.dna{display:grid;gap:8px}.dna div{padding:10px;border:1px solid rgba(129,154,204,.2);border-radius:9px;background:rgba(255,255,255,.03)}.dna span{display:block;color:var(--mint);font-size:12px;font-weight:900;text-transform:uppercase}.dna strong{display:block;margin-top:4px;font-size:15px}.actions{display:grid;gap:8px}.actions a,.actions button{display:flex;min-height:46px;align-items:center;justify-content:center;padding:0 14px;border:1px solid var(--line);border-radius:10px;color:#fff;background:#14254b;font:inherit;font-weight:850;text-decoration:none;cursor:pointer}.actions .primary{border:0;color:#07131c;background:linear-gradient(120deg,var(--gold),var(--mint))}.honest{font-size:13px!important}.empty-page{padding:80px 20px;text-align:center}.empty-page a{color:var(--mint)}[hidden]{display:none!important}@media(max-width:850px){.hero,.workspace{grid-template-columns:1fr}.hero{align-items:start}.formats{order:2}}@media print{body{background:#fff}.top,.hero,.side{display:none}.shell{width:100%;padding:0}.workspace{display:block}.book{min-height:100vh;box-shadow:none}.film{display:none!important}}
       .book > img{max-height:min(70vh,720px);object-fit:contain;background:#fff9ee}.original-artwork{margin:36px 0 0;padding-top:20px;border-top:1px solid #cbb895}.original-artwork img{display:block;width:100%;max-height:360px;margin:0 0 10px;object-fit:contain;background:#fff9ee}.original-artwork figcaption{color:#745d49;font-size:14px;font-weight:700}
     </style>
   </head>
   <body>
+    <div class="phone-preview-notice">PHONE TEST · This is your first page, not a finished ebook. Your drawing and answers stay on this device.</div>
     <main class="shell">
       <header class="top"><a class="brand" href="index.html">StoriesLens</a><div class="top-actions"><div class="language" aria-label="Interface language"><button type="button" data-locale="en">EN</button><button type="button" data-locale="zh">中文</button></div><a href="solo-story?mode=solo&amp;from=start">← Continue writing</a></div></header>
       <section data-premiere-content>
@@ -124,6 +127,16 @@
         document.querySelector("[data-print]").addEventListener("click", () => window.print());
         window.StoriesLensAnalytics?.track("premiere_previewed", { hasImage: Boolean(image), hasVideo: Boolean(video), storyLanguage: setup?.storyLanguage || "en" });
       })();
+    </script>
+    <script>
+      document.querySelectorAll('.top-actions > a, .actions a, .empty-page a').forEach((link) => {
+        link.href = 'app.html?legacy=1&locale=en&output=book';
+        link.textContent = 'Start another story';
+      });
+      document.querySelector('[data-print]').hidden = false;
+      document.querySelector('[data-print]').textContent = 'Print this first page';
+      document.querySelector('[data-first-page-note]').hidden = false;
+      document.querySelector('[data-payment-note]').hidden = true;
     </script>
     <script src="pwa.js"></script>
     <script src="platform-client.js"></script>

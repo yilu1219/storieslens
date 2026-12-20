@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script>window.StoriesLensStaticPreview = true; document.documentElement.classList.add("static-phone-preview");</script>
     <script>
       (function () {
         const params = new URLSearchParams(location.search);
@@ -28,6 +29,7 @@
     <title>Create a Story · StoriesLens</title>
   </head>
   <body>
+    <div class="phone-preview-notice" role="status">PHONE TEST · Your drawing and answers stay on this device. AI image reading and cloud saving are unavailable in this preview.</div>
     <header class="flow-header">
       <a class="flow-brand" href="index.html" aria-label="StoriesLens home">
         <img src="assets/storieslens-logo.png" alt="" width="48" height="48" />
@@ -57,7 +59,7 @@
             <b data-t="free">FREE</b>
           </div>
 
-          <label class="guardian-check artwork-review-consent"><input type="checkbox" data-artwork-review-consent /><span data-t="artwork-review-consent">I am the creator or their parent / guardian. I allow a private safety review of this image.</span></label>
+          <label class="guardian-check artwork-review-consent"><input type="checkbox" data-artwork-review-consent /><span>I am the creator or their parent / guardian. I agree to use this drawing on this device for a private test.</span></label>
 
           <label class="spark-upload" data-upload-label>
             <input type="file" accept="image/*,.heic,.heif,.avif" data-artwork hidden />

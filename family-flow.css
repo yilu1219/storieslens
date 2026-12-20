@@ -889,3 +889,19 @@ a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+.phone-preview-notice { padding: 10px 16px; color: #fff; background: #102f29; text-align: center; font: 700 12px/1.4 var(--sans); }
+.static-phone-preview [data-continue],
+.static-phone-preview [data-checkout],
+.static-phone-preview [data-choose-illustration],
+.static-phone-preview .flow-teacher-publisher-card { display: none !important; }
+@media (max-width: 640px) {
+  .static-phone-preview .flow-header { min-height: 66px; }
+  .static-phone-preview .flow-main { padding-top: 20px; }
+  .static-phone-preview .flow-intro { margin-bottom: 16px; }
+  .static-phone-preview .flow-intro h1 { margin-bottom: 10px; font-size: clamp(39px, 10.5vw, 48px); }
+  .static-phone-preview .spark-form { padding: 16px; }
+  .static-phone-preview .book-entry-mode .spark-upload { min-height: 185px; }
+  .static-phone-preview .drawing-guide-mode .coach-context { min-height: 145px; }
+  .static-phone-preview .drawing-guide-mode .coach-question-card { padding: 18px; }
+}

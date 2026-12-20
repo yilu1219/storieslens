@@ -1,5 +1,5 @@
 (function () {
-  if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
+  if (window.StoriesLensStaticPreview || !("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
 
   let savedLocale = "";
   try { savedLocale = localStorage.getItem("storieslens_locale") || ""; } catch (_) {}

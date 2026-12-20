@@ -40,6 +40,7 @@
     localStorage.setItem(EVENTS_KEY, JSON.stringify(events.slice(-MAX_EVENTS)));
 
     const latest = events[events.length - 1];
+    if (window.StoriesLensStaticPreview) return;
     fetch("/api/product-events", {
       method: "POST",
       credentials: "same-origin",
