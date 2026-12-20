@@ -28,6 +28,8 @@ test("mobile product foundation covers the ten H5 capabilities", () => {
 
   assert(api.includes("/api/auth/start") && api.includes("/api/auth/verify"), "email and phone OTP endpoints should exist");
   assert(api.includes("/api/auth/wechat"), "WeChat connection point should exist and fail closed until configured");
+  assert(api.includes("wechatAuth: false"), "Account status must not claim WeChat login works before code exchange exists");
+  assert(!read("my-stories.html").includes("data-wechat"), "The library must not offer an unfinished WeChat login button");
   assert(api.includes("/api/projects"), "cloud project storage should exist");
   assert(api.includes("/api/media"), "private media upload should exist");
   assert(api.includes("createRegionalObjectStorage") && api.includes("mediaStorage.put") && api.includes("mediaStorage.get"), "private media should use the regional storage adapter");

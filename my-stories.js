@@ -400,11 +400,6 @@
     } catch (error) { toast(error.message, true); }
   });
 
-  $("[data-wechat]").addEventListener("click", async () => {
-    try { await platform.api("/api/auth/wechat", { method: "POST", body: "{}" }); }
-    catch (error) { toast(error.message, true); }
-  });
-
   $("[data-redeem-form]").addEventListener("submit", async (event) => {
     event.preventDefault();
     const notice = $("[data-allowance-notice]");

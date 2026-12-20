@@ -1679,10 +1679,10 @@ function createPlatformApi({ root, sendJson, readJsonBody, enforceTextSafety, en
 
     if (requestUrl.pathname === "/api/auth/wechat" && request.method === "POST") {
       if (!process.env.WECHAT_APP_ID || !process.env.WECHAT_APP_SECRET) {
-        sendJson(response, 503, { error: "WeChat login is reserved but not configured. Add WECHAT_APP_ID and WECHAT_APP_SECRET after the Mini Program is registered." });
+        sendJson(response, 503, { error: "WeChat login is unavailable until the official account or Mini Program is registered and verified." });
         return true;
       }
-      sendJson(response, 501, { error: "WeChat code exchange must be enabled with the registered Mini Program domain before production launch." });
+      sendJson(response, 501, { error: "WeChat code exchange is not connected yet. AppID and AppSecret alone do not enable login." });
       return true;
     }
 
@@ -3117,7 +3117,7 @@ function createPlatformApi({ root, sendJson, readJsonBody, enforceTextSafety, en
           localCloudSave: true,
           emailPhoneAuth: process.env.NODE_ENV !== "production" || emailDelivery.configured || phoneDelivery.configured,
           inviteCodeAuth: process.env.INVITE_CODE_AUTH_ENABLED === "true",
-          wechatAuth: Boolean(process.env.WECHAT_APP_ID && process.env.WECHAT_APP_SECRET),
+          wechatAuth: false,
           pushDelivery: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY),
           stripeCheckout: stripeConfigured().ready,
           ffmpegAssembly: Boolean(resolveFfmpegBinary()),
