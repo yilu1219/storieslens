@@ -110,10 +110,10 @@ test("mobile product foundation covers the ten H5 capabilities", () => {
   assert(api.includes("personalPhotoMediaDeleted") && api.includes('searchParams.get("permanent") === "true"'), "revocation and permanent project deletion should remove stored personal-photo media");
   assert(api.includes("classroomConsentMatch") && api.includes("documented guardian permission") && api.includes('"invite_share"'), "teacher publishing should require a recorded adult attestation before student work can be stored or invited");
   assert(api.includes("shareMediaMatch") && api.includes("This private classroom image is unavailable"), "family share tokens should provide expiring read access to private classroom images");
-  assert(!appJs.includes("工作坊仅接收画作，不接收真人照片") && appJs.includes("真人照片安全检查通过"), "a safe real-person photo should continue into private cloud creation instead of being blocked");
+  assert(!appJs.includes("工作坊仅接收画作，不接收真人照片") && appJs.includes("persistApprovedArtwork().catch"), "a consented real-person photo should continue into private cloud creation instead of being blocked");
   assert(appJs.includes("safeArtwork.review?.checks?.realPerson") && appJs.includes("personalPhoto"), "personal photos should be classified explicitly without making a face itself a rejection reason");
   assert(appJs.includes('platform.api("/api/projects"') && appJs.includes('platform.api("/api/media"'), "formal H5 should save real private projects and artwork");
-  assert(appJs.includes("persistApprovedArtwork") && appJs.includes("Safety check passed. Saving to your private library"), "approved mobile artwork should be persisted immediately instead of waiting for the three-question flow");
+  assert(app.includes("data-artwork-review-consent") && appJs.includes('$("[data-artwork-review-consent]")?.checked') && appJs.includes("persistApprovedArtwork"), "approved mobile artwork should be reviewed and saved only after the uploader confirms private processing");
   assert(appJs.includes('from: "h5"'), "formal H5 should continue directly into the guided creation path");
   assert(read("squad-board.html").includes("data-create-and-generate") && read("squad-board.html").includes("data-visual-candidate"), "squad owners should generate a visual anchor beside the character lock and every creator should review candidates before saving");
   assert(read("squad-board.js").includes("acceptPendingVisual") && read("squad-board.html").includes("Not yet—regenerate"), "squad image generation should debit each attempt but attach only the creator-approved candidate");

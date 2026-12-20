@@ -15,6 +15,12 @@
     : (localStorage.getItem("storieslens_locale") === "zh" ? "zh" : "en"));
   let selectedArtwork = null;
   let selectedArtworkData = "";
+  let artworkGuide = null;
+  let guideBusy = false;
+  let coachBusy = false;
+  let illustrationOptions = [];
+  let selectedIllustration = "original";
+  let illustrationBusy = false;
   let existingWritingMode = false;
   let existingWritingName = "";
   let recognition = null;
@@ -50,6 +56,32 @@
     guidedButton.before(directButton);
   }
   const answerSpeechMaxSeconds = 90;
+  const drawingStoryParts = ["CHARACTER", "SETTING", "EVENT", "TURNING POINT", "ENDING"];
+  const fallbackDrawingQuestions = [
+    "Who is the main character in your drawing?",
+    "Where does your story begin?",
+    "What happens that changes your character's day?",
+    "What does your character decide to do next?",
+    "How does your story end?"
+  ];
+
+  function isDrawingGuideMode() {
+    return locale === "en" && params.get("output") === "book" && Boolean(selectedArtwork) && !selectedArtwork.personalPhoto && !existingWritingMode;
+  }
+
+  function updateDrawingMode() {
+    const drawingMode = isDrawingGuideMode();
+    document.body.classList.toggle("drawing-guide-mode", drawingMode);
+    document.body.classList.toggle("book-entry-mode", locale === "en" && params.get("output") === "book" && params.get("legacy") === "1" && params.get("simple") !== "1");
+    const ready = $("[data-drawing-ready]");
+    if (ready) ready.hidden = !drawingMode;
+    const guidedButton = $("[data-create-form] > .primary-action span");
+    if (guidedButton && drawingMode) guidedButton.textContent = selectedArtwork.privateOnly ? "Tell Yu about my drawing" : "Let Yu look at my drawing";
+    if (document.body.classList.contains("book-entry-mode")) {
+      $("[data-upload-label] strong").textContent = drawingMode ? "Change drawing" : "Choose a drawing";
+      $("[data-upload-label] small").textContent = drawingMode ? "" : "Take a photo or choose one · HEIC works too";
+    }
+  }
 
   const copy = {
     en: {
@@ -67,6 +99,7 @@
       "free": "FREE",
       "upload-title": "Upload your artwork or photo",
       "upload-help": "iPhone and Android photos supported · metadata removed before use",
+      "artwork-review-consent": "I am the creator or their parent / guardian. I allow a private safety review of this image.",
       "privacy-note": "Location and camera information are removed before the image is used.",
       "beta-photo-note": "PRIVATE BETA · Personal photos may become a private book or video. Use only photos you have permission to use.",
       "existing-writing-entry-title": "Already have a finished piece?",
@@ -224,6 +257,7 @@
       "free": "免费体验",
       "upload-title": "上传你的画作或照片",
       "upload-help": "支持 iPhone 与安卓手机照片 · 使用前删除拍摄元数据",
+      "artwork-review-consent": "我是创作者本人或其父母／监护人，同意对这张图片进行私密安全检查。",
       "privacy-note": "图片使用前会先删除位置与拍摄设备信息。",
       "beta-photo-note": "内测说明 · 本人或家人的真人照片可以用于制作私密故事书或视频，请先取得本人或监护人同意。",
       "existing-writing-entry-title": "已经写好一篇作文？",
@@ -416,6 +450,15 @@
       $("[data-t='start-title-two']").textContent = "starts with your story.";
       $("[data-t='start-intro']").textContent = "Upload a drawing or draft, or begin with words or voice. Keep your original; Yu’s guidance is optional.";
     }
+    if (params.get("output") === "book" && params.get("legacy") === "1" && locale === "en" && params.get("simple") !== "1") {
+      $("[data-t='start-kicker']").textContent = "DRAW · TELL · MAKE A BOOK";
+      $("[data-t='start-title-one']").textContent = "Your drawing";
+      $("[data-t='start-title-two']").textContent = "has a story.";
+      $("[data-t='start-intro']").textContent = "Upload a drawing. Yu asks one question at a time. You choose every word.";
+      $("[data-t='bring-one']").textContent = "Start with your drawing.";
+      $("[data-t='upload-title']").textContent = "Choose a drawing";
+      $("[data-t='upload-help']").textContent = "Take a photo or choose one · HEIC works too";
+    }
     if (params.get("simple") === "1" && locale === "en") {
       $("[data-t='start-kicker']").textContent = "START WITH YOUR IDEA";
       $("[data-t='start-title-one']").textContent = params.get("output") === "film" ? "Your film" : "Your book";
@@ -427,6 +470,7 @@
       $("[data-t='meet-questions']").textContent = "Ask Yu for help instead";
     }
     renderDirectOriginalCopy();
+    updateDrawingMode();
     if (forcedLocale === "zh") $("[data-language]").value = "zh";
     if (!$("[data-stage='coach']").hidden) renderQuestion();
     document.title = locale === "zh" ? "开始创作 · 语镜故事" : "Create a Story · StoriesLens";
@@ -435,9 +479,15 @@
   function renderDirectOriginalCopy() {
     if (!directOriginalMode) return;
     const isFilm = selectedOutputFormat === "film";
-    $("#result-title").textContent = locale === "zh" ? "你的原文已准备好，可以继续制作。" : "Your original writing is ready to make.";
-    $(".authorship-card p").textContent = locale === "zh" ? "原文已经保留；后续插画、镜头和文字修改都由你确认。" : "Your original words are preserved. You approve later illustrations, scenes and text changes.";
+    $("#result-title").textContent = isDrawingGuideMode() ? "Your story is ready!" : (locale === "zh" ? "你的原文已准备好，可以继续制作。" : "Your original writing is ready to make.");
+    if (isDrawingGuideMode()) $("[data-t='edit-before-save']").textContent = "Read it and change any words you want. This is your story.";
+    $(".authorship-card p").textContent = isDrawingGuideMode() ? "Yu asked questions. You chose every word and can change it here." : (locale === "zh" ? "原文已经保留；后续插画、镜头和文字修改都由你确认。" : "Your original words are preserved. You approve later illustrations, scenes and text changes.");
     $("[data-continue] span").textContent = locale === "zh" ? (isFilm ? "制作电影镜头" : "继续制作插画电子书") : (isFilm ? "Build film scenes" : "Illustrate and make my ebook");
+    $("[data-first-page-preview]").hidden = !isDrawingGuideMode();
+    $("[data-choose-illustration]").hidden = !isDrawingGuideMode();
+    $("[data-continue]").classList.toggle("primary-action", !isDrawingGuideMode());
+    $("[data-continue]").classList.toggle("secondary-action", isDrawingGuideMode());
+    if (isDrawingGuideMode()) $("[data-continue] span").textContent = "Keep building my book";
     $("[data-checkout]").hidden = true;
   }
 
@@ -697,7 +747,7 @@
     button.classList.toggle("is-listening", isListening);
     button.setAttribute("aria-pressed", String(isListening));
     const label = $("span", button);
-    if (label) label.textContent = t(isListening ? "stop-answer-voice" : "answer-by-voice");
+    if (label) label.textContent = isDrawingGuideMode() ? (isListening ? "Tap to stop" : "Tap to speak") : t(isListening ? "stop-answer-voice" : "answer-by-voice");
     const timer = $("[data-answer-speech-time]", button);
     if (timer) {
       timer.hidden = !isListening;
@@ -705,7 +755,7 @@
     }
     button.setAttribute("aria-label", isListening
       ? `${t("listening")} ${formatAnswerSpeechTime(elapsedSeconds)}. ${t("stop-answer-voice")}`
-      : t("answer-by-voice"));
+      : (isDrawingGuideMode() ? "Tap to speak" : t("answer-by-voice")));
   }
 
   function clearAnswerSpeechTimers() {
@@ -741,7 +791,7 @@
         durationSeconds: duration
       });
       if (!$('[data-answer]')?.value.trim()) {
-        toast(locale === "zh" ? "还没有听到文字，请按住按钮再说一次。" : "I did not catch any words. Hold the button and try again.", true);
+        toast(locale === "zh" ? "还没有听到文字，请按住按钮再说一次。" : (isDrawingGuideMode() ? "I did not catch any words. Tap to try again." : "I did not catch any words. Hold the button and try again."), true);
       }
     }
     if (reason === "limit") {
@@ -829,7 +879,16 @@
   function renderQuestion() {
     stopAnswerSpeech();
     stopQuestionSpeech();
+    const drawingMode = isDrawingGuideMode();
+    const questionTotal = drawingMode ? drawingStoryParts.length : 3;
     $("[data-question-number]").textContent = String(questionIndex + 1);
+    $("[data-question-total]").textContent = String(questionTotal);
+    $("[data-story-part]").hidden = !drawingMode;
+    if (drawingMode) $("[data-story-part]").textContent = drawingStoryParts[questionIndex];
+    const reflection = drawingMode ? String(artworkGuide?.reflections?.[questionIndex] || "") : "";
+    $("[data-coach-reflection]").hidden = !reflection;
+    $("[data-coach-reflection]").textContent = reflection;
+    $("[data-previous-question]").hidden = !drawingMode || questionIndex === 0;
     const chineseQuestions = {
       "ink-story": ["画面中最重要的人是谁？他此刻最想做什么？", "他现在遇到了什么困难或麻烦？", "请写下故事真正发生变化的第一个瞬间。"],
       comic: ["如果这是连环画第一格，我们最先看见谁在做什么？", "第二格出现了什么意外或阻碍？", "下一格里，人物会作出什么行动？"],
@@ -837,10 +896,15 @@
       film: ["电影的第一个镜头里，观众看见什么？", "这个场景里最重要的动作或声音是什么？", "镜头结束时，什么已经和开始时不同？"]
     };
     const profile = collectChineseCreativeProfile();
-    $("[data-question]").textContent = profile ? chineseQuestions[profile.format][questionIndex] : copy[locale].questions[questionIndex];
-    $("[data-next-question] span").textContent = questionIndex === 2 ? t("see-page") : t("next-question");
+    $("[data-question]").textContent = profile ? chineseQuestions[profile.format][Math.min(questionIndex, 2)] : (drawingMode ? (artworkGuide?.questions?.[questionIndex] || fallbackDrawingQuestions[questionIndex]) : copy[locale].questions[Math.min(questionIndex, 2)]);
+    $("[data-next-question] span").textContent = questionIndex === questionTotal - 1 ? t("see-page") : t("next-question");
     $("[data-answer]").value = answers[questionIndex] || "";
     $("[data-question-error]").textContent = "";
+    const speechNote = $("#answer-speech-note");
+    if (speechNote) speechNote.textContent = isDrawingGuideMode()
+      ? "Tap to speak, then tap to stop. Your words appear here so you can change them. Audio is not saved."
+      : t("answer-speech-note");
+    updateAnswerSpeechButton(false);
     window.setTimeout(() => {
       if (!$("[data-stage='coach']")?.hidden) speakCurrentQuestion(false);
     }, 120);
@@ -895,6 +959,8 @@
       if (uploadHelp) uploadHelp.textContent = locale === "zh" ? "轻点图片可以更换，不需要重新上传" : "Tap the image only if you want to replace it";
       $(`[data-coach-image]`).src = selectedArtworkData;
       $(`[data-coach-image]`).hidden = false;
+      $(`[data-open-artwork]`).hidden = false;
+      $(`[data-artwork-large]`).src = selectedArtworkData;
       const personalPhotoConsent = $("[data-personal-photo-consent]");
       if (personalPhotoConsent) personalPhotoConsent.hidden = !selectedArtwork.personalPhoto;
     }
@@ -919,10 +985,11 @@
     const chineseCreativeProfile = collectChineseCreativeProfile();
     const dna = {
       source: existingWritingMode ? "existing-writing" : (selectedArtwork ? "work" : "tell"),
+      storyTitle: $("[data-story-title]").value.trim(),
       inspiration: seed || (locale === "zh" ? "我上传的作品" : "My uploaded creation"),
       storyLanguage: language,
       memory: "character",
-      change: answers[1] || answers[0] || "",
+      change: isDrawingGuideMode() ? (answers[2] || answers[3] || "") : (answers[1] || answers[0] || ""),
       shift: "rule",
       answers: answers.slice(),
       seed: existingWritingMode ? seed : answers.join(" "),
@@ -1056,9 +1123,11 @@
     const learningProfile = collectLearningProfile();
     const chineseCreativeProfile = collectChineseCreativeProfile();
     const title = $("[data-story-title]").value.trim();
-    if (workshopMode) {
-      status.textContent = "工作坊模式：作品只保存在这台设备，不上传云端。";
-      window.StoriesLensAnalytics?.track("first_story_page_saved", { language, hasArtwork: Boolean(selectedArtwork), cloud: false, workshop: "cn" });
+    if (workshopMode || selectedArtwork?.privateOnly) {
+      status.textContent = selectedArtwork?.privateOnly
+        ? (locale === "zh" ? "画和故事只保存在这台设备。" : "Drawing and story saved on this device only.")
+        : "工作坊模式：作品只保存在这台设备，不上传云端。";
+      window.StoriesLensAnalytics?.track("first_story_page_saved", { language, hasArtwork: Boolean(selectedArtwork), cloud: false, workshop: workshopMode });
       return;
     }
     try {
@@ -1351,7 +1420,12 @@
     const seed = storySeed();
     const creatorWords = [seed, ...answers].map((item) => String(item || "").trim()).filter(Boolean);
     const draft = String(reviewedDraft || "").trim() || creatorWords.join("\n\n");
-    const title = deriveTitle(seed || answers[0]);
+    if (isDrawingGuideMode()) {
+      illustrationOptions = [];
+      selectedIllustration = "original";
+      localStorage.removeItem("storieslens_free_generated_image");
+    }
+    const title = isDrawingGuideMode() ? "My Drawing's Story" : deriveTitle(seed || answers[0]);
     $("[data-story-title]").value = title;
     $("[data-story-draft]").value = draft;
     $("[data-result-author]").textContent = creatorName();
@@ -1382,6 +1456,10 @@
   }
 
   async function processArtwork(file) {
+    if (!$("[data-artwork-review-consent]")?.checked) {
+      toast(locale === "zh" ? "上传前请先确认你有权使用这张图片，并同意私密安全检查。" : "Before uploading, confirm that you may use this image and allow its private safety review.", true);
+      return;
+    }
     if (!window.StoriesLensArtworkSafety?.isSupportedImage(file) || file.size > 15 * 1024 * 1024) {
       toast(locale === "zh" ? "请选择不超过 15MB 的 JPG、PNG、WEBP、HEIC 或 HEIF 图片。" : "Choose a JPG, PNG, WEBP, HEIC or HEIF image under 15 MB.", true);
       return;
@@ -1394,13 +1472,14 @@
     } catch (error) {
       const reasonCode = error.reasonCode || error.message;
       if (reasonCode === "review_unavailable" && window.StoriesLensArtworkSafety?.removeMetadata) {
-        const localArtwork = await window.StoriesLensArtworkSafety.removeMetadata(file);
+        const localArtwork = error.sanitizedArtwork || await window.StoriesLensArtworkSafety.removeMetadata(file);
         selectedArtworkData = localArtwork.dataUrl;
         selectedArtwork = { name: file.name, privateOnly: true, personalPhoto: false, convertedFromHeic: Boolean(localArtwork.convertedFromHeic) };
         toast(locale === "zh" ? "安全检查暂时不可用，已进入仅本机私密模式；图片不会公开。" : "Safety review is temporarily unavailable. Device-only private mode is on.");
       } else {
         selectedArtworkData = "";
         selectedArtwork = null;
+        updateDrawingMode();
         const reasonMessages = {
           identity_document: locale === "zh" ? "照片中可能包含身份证件，请换一张普通人像照片。" : "The photo may contain an identity document. Choose an ordinary portrait instead.",
           school_information: locale === "zh" ? "照片中可能包含学校名称或校徽，请裁剪后重试。" : "The photo may show a school name or logo. Crop it and try again.",
@@ -1414,35 +1493,29 @@
       }
     }
     const preview = $("[data-artwork-preview]");
+    artworkGuide = null;
+    updateDrawingMode();
     preview.src = selectedArtworkData;
     preview.hidden = false;
     $("[data-upload-label]").classList.add("has-image");
     $("[data-coach-image]").src = selectedArtworkData;
     $("[data-coach-image]").hidden = false;
+    $("[data-open-artwork]").hidden = false;
+    $("[data-artwork-large]").src = selectedArtworkData;
     const personalPhotoConsent = $("[data-personal-photo-consent]");
     if (personalPhotoConsent) personalPhotoConsent.hidden = !selectedArtwork.personalPhoto;
     if (selectedArtwork.convertedFromHeic) toast(selectedArtwork.convertedOnServer
       ? (locale === "zh" ? "HEIC 已安全转换；原始文件未保存。" : "HEIC converted securely; the original file was not stored.")
       : (locale === "zh" ? "HEIC 已在本机安全转换，原始照片不会上传。" : "HEIC converted safely on this device. The original photo is not uploaded."));
-    if (!selectedArtwork.privateOnly && !workshopMode && !selectedArtwork.personalPhoto) {
-      try {
-        toast(selectedArtwork.personalPhoto
-          ? (locale === "zh" ? "真人照片安全检查通过，正在保存到你的私密作品库……" : "Personal photo safety check passed. Saving to your private library…")
-          : (locale === "zh" ? "安全检查通过，正在保存到你的私密作品库……" : "Safety check passed. Saving to your private library…"));
-        await persistApprovedArtwork();
-        toast(locale === "zh" ? "已私密保存，可以继续回答羽导师的问题。" : "Saved privately. Continue with Yu’s questions.");
-      } catch (error) {
-        toast(locale === "zh" ? "图片已在本机准备好，但云端保存暂时失败，请稍后重试。" : "The image is ready on this device, but private cloud saving is temporarily unavailable. Try again shortly.", true);
-      }
-    }
     if (selectedArtwork.personalPhoto && !workshopMode) {
       toast(locale === "zh" ? "真人照片已在本机准备好。完成下方成年人确认并登录账户后，才会保存到私密作品库。" : "Your personal photo is ready on this device. Complete the adult confirmation and sign in before it is saved privately.");
     }
     window.StoriesLensAnalytics?.track("family_artwork_ready", { privateOnly: Boolean(selectedArtwork.privateOnly), convertedFromHeic: Boolean(selectedArtwork.convertedFromHeic), convertedOnServer: Boolean(selectedArtwork.convertedOnServer) });
   }
 
-  $("[data-create-form]").addEventListener("submit", (event) => {
+  $("[data-create-form]").addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (guideBusy) return;
     const message = $("[data-form-message]");
     const seed = storySeed();
     const ageGroup = $("[data-age]").value;
@@ -1479,9 +1552,9 @@
       message.textContent = learningProfileError;
       return;
     }
-    if (selectedArtwork?.personalPhoto && !workshopMode) {
+    if (selectedArtwork && !selectedArtwork.privateOnly && !workshopMode) {
       persistApprovedArtwork().catch(() => {
-        toast(locale === "zh" ? "真人照片已用于本次创作，但私密保存暂时失败；请登录账户后重试。" : "The personal photo is ready for this story, but private saving did not complete. Sign in and try again.", true);
+        toast(locale === "zh" ? "作品已用于本次创作，但私密保存暂时失败；请稍后重试。" : "Your creation is ready for this story, but private saving did not complete. Try again shortly.", true);
       });
     }
     if (window.StoriesLensSafety && seed && !window.StoriesLensSafety.check(seed).safe) {
@@ -1523,17 +1596,53 @@
       buildFirstPage(seed);
       return;
     }
-    $("[data-coach-seed]").textContent = seed || (locale === "zh" ? "我上传的这份作品" : "My uploaded creation");
+    if (isDrawingGuideMode()) {
+      artworkGuide = null;
+      if (!selectedArtwork.privateOnly) {
+        guideBusy = true;
+        const submitButton = $("[data-create-form] > .primary-action");
+        submitButton.disabled = true;
+        message.textContent = "Yu is looking at your drawing…";
+        try {
+          const controller = new AbortController();
+          const timeout = window.setTimeout(() => controller.abort(), 15000);
+          const guideImage = selectedArtworkData;
+          try {
+            const response = await fetch("/api/guide-artwork", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ imageDataUrl: guideImage, metadataRemoved: true }),
+              signal: controller.signal
+            });
+            if (response.ok) {
+              const result = await response.json();
+              if (guideImage === selectedArtworkData && typeof result.observation === "string" && Array.isArray(result.questions) && result.questions.length === drawingStoryParts.length) artworkGuide = result;
+            }
+          } finally { window.clearTimeout(timeout); }
+        } catch (_error) { /* Keep the drawing private and use child-friendly on-device questions. */ }
+        finally {
+          guideBusy = false;
+          submitButton.disabled = false;
+          message.textContent = "";
+        }
+      }
+      directOriginalMode = true;
+      selectedOutputFormat = "book";
+    }
+    $("[data-coach-seed]").textContent = isDrawingGuideMode()
+      ? (artworkGuide?.observation || "Yu cannot inspect this drawing right now. Tell Yu what you see; Yu will follow your lead.")
+      : seed || (locale === "zh" ? "我上传的这份作品" : "My uploaded creation");
     renderQuestion();
     showStage("coach");
-    window.StoriesLensAnalytics?.track("family_three_questions_started", {
+    window.StoriesLensAnalytics?.track(isDrawingGuideMode() ? "drawing_story_coach_started" : "family_three_questions_started", {
       language: $("[data-language]").value,
       hasArtwork: Boolean(selectedArtwork),
       ageGroup
     });
   });
 
-  $("[data-next-question]").addEventListener("click", () => {
+  $("[data-next-question]").addEventListener("click", async () => {
+    if (coachBusy) return;
     const answer = $("[data-answer]").value.trim();
     if (!answer) {
       $("[data-question-error]").textContent = locale === "zh" ? "先用自己的话回答这个问题。" : "Answer this question in your own words first.";
@@ -1545,11 +1654,49 @@
     }
     answers[questionIndex] = answer;
     window.StoriesLensAnalytics?.track("coach_question_answered", { question: questionIndex + 1, language: $("[data-language]").value });
-    if (questionIndex === 2) {
-      beginMentorReview();
+    const drawingMode = isDrawingGuideMode();
+    if (questionIndex === (drawingMode ? drawingStoryParts.length - 1 : 2)) {
+      if (drawingMode) buildFirstPage();
+      else beginMentorReview();
       return;
     }
+    if (drawingMode && !selectedArtwork.privateOnly) {
+      coachBusy = true;
+      const nextButton = $("[data-next-question]");
+      nextButton.disabled = true;
+      $("[data-next-question] span").textContent = "Yu is thinking…";
+      try {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 10000);
+        try {
+          const response = await fetch("/api/guide-artwork-turn", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ step: questionIndex + 1, answers: answers.slice(0, questionIndex + 1), observation: artworkGuide?.observation || "" }),
+            signal: controller.signal
+          });
+          if (response.ok) {
+            const turn = await response.json();
+            if (typeof turn.question === "string" && turn.question.endsWith("?")) {
+              artworkGuide ||= { questions: fallbackDrawingQuestions.slice(), reflections: [] };
+              artworkGuide.questions[questionIndex + 1] = turn.question;
+              artworkGuide.reflections ||= [];
+              artworkGuide.reflections[questionIndex + 1] = String(turn.reflection || "");
+            }
+          }
+        } finally { window.clearTimeout(timeout); }
+      } catch (_error) { /* A child can continue with the on-device story steps. */ }
+      finally { coachBusy = false; nextButton.disabled = false; }
+    }
     questionIndex += 1;
+    renderQuestion();
+    $("[data-answer]").focus();
+  });
+
+  $("[data-previous-question]").addEventListener("click", () => {
+    if (coachBusy || questionIndex === 0) return;
+    answers[questionIndex] = $("[data-answer]").value.trim();
+    questionIndex -= 1;
     renderQuestion();
     $("[data-answer]").focus();
   });
@@ -1567,6 +1714,7 @@
   });
   const answerSpeechButton = $("[data-answer-speech]");
   answerSpeechButton?.addEventListener("pointerdown", (event) => {
+    if (isDrawingGuideMode()) return;
     if (event.button !== 0) return;
     event.preventDefault();
     answerSpeechPointerId = event.pointerId;
@@ -1574,25 +1722,34 @@
     beginAnswerSpeech();
   });
   answerSpeechButton?.addEventListener("pointerup", (event) => {
+    if (isDrawingGuideMode()) return;
     if (answerSpeechPointerId !== null && event.pointerId !== answerSpeechPointerId) return;
     event.preventDefault();
     stopAnswerSpeech("release");
   });
-  answerSpeechButton?.addEventListener("pointercancel", () => stopAnswerSpeech("release"));
+  answerSpeechButton?.addEventListener("pointercancel", () => { if (!isDrawingGuideMode()) stopAnswerSpeech("release"); });
   answerSpeechButton?.addEventListener("keydown", (event) => {
+    if (isDrawingGuideMode()) return;
     if ((event.key === " " || event.key === "Enter") && !event.repeat) {
       event.preventDefault();
       beginAnswerSpeech();
     }
   });
   answerSpeechButton?.addEventListener("keyup", (event) => {
+    if (isDrawingGuideMode()) return;
     if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
       stopAnswerSpeech("release");
     }
   });
   answerSpeechButton?.addEventListener("contextmenu", (event) => event.preventDefault());
-  answerSpeechButton?.addEventListener("click", (event) => event.preventDefault());
+  answerSpeechButton?.addEventListener("click", (event) => {
+    event.preventDefault();
+    if (isDrawingGuideMode()) {
+      if (answerSpeechHolding) stopAnswerSpeech("release");
+      else beginAnswerSpeech();
+    }
+  });
 
   $("[data-revision-edit]")?.addEventListener("click", () => {
     const field = $("[data-revision-suggestion]");
@@ -1697,12 +1854,87 @@
   });
 
   $("[data-story-title]").addEventListener("input", () => saveLocalDraft($("[data-story-draft]").value.trim()));
-  $("[data-continue]").addEventListener("click", async (event) => {
+  const navigateWithDraft = async (event) => {
     event.preventDefault();
     const destination = event.currentTarget.href;
     saveLocalDraft($("[data-story-draft]").value.trim());
     try { await persistStoryReferenceHandoff(); } catch (_error) { /* The saved private project remains available. */ }
     location.href = destination;
+  };
+  $("[data-continue]").addEventListener("click", navigateWithDraft);
+  $("[data-first-page-preview]").addEventListener("click", navigateWithDraft);
+  $("[data-open-artwork]").addEventListener("click", () => {
+    if (selectedArtworkData) $("[data-artwork-dialog]").showModal();
+  });
+  $("[data-close-artwork]").addEventListener("click", () => $("[data-artwork-dialog]").close());
+  $("[data-artwork-dialog]").addEventListener("close", () => $("[data-artwork-large]").classList.remove("is-zoomed"));
+  $("[data-artwork-large]").addEventListener("click", (event) => event.currentTarget.classList.toggle("is-zoomed"));
+  $("[data-choose-illustration]").addEventListener("click", () => {
+    $("[data-illustration-original]").src = selectedArtworkData;
+    $$("[data-illustration-choice]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.illustrationChoice === selectedIllustration)));
+    illustrationOptions.forEach((option, index) => {
+      const image = $(`[data-illustration-option='${index}']`);
+      image.src = option.imageUrl;
+      image.hidden = false;
+      $(`[data-illustration-choice='${index}']`).disabled = false;
+    });
+    const generate = $("[data-generate-illustration]");
+    generate.disabled = Boolean(selectedArtwork?.privateOnly) || illustrationOptions.length >= 2;
+    $("[data-illustration-status]").textContent = selectedArtwork?.privateOnly
+      ? "AI images need an online safety review. Your original drawing is ready to use."
+      : "Each new AI option uses 1 image credit. Ask a grown-up before generating.";
+    $("[data-illustration-dialog]").showModal();
+  });
+  $("[data-close-illustration]").addEventListener("click", () => $("[data-illustration-dialog]").close());
+  $$("[data-illustration-choice]").forEach((button) => button.addEventListener("click", () => {
+    selectedIllustration = button.dataset.illustrationChoice;
+    $$("[data-illustration-choice]").forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+    const selected = selectedIllustration === "original" ? null : illustrationOptions[Number(selectedIllustration)];
+    const preview = $("[data-result-image]");
+    preview.src = selected?.imageUrl || selectedArtworkData;
+    preview.alt = selected ? "Chosen AI illustration" : "Your original drawing";
+    if (selected) localStorage.setItem("storieslens_free_generated_image", JSON.stringify({ imageUrl: selected.imageUrl, downloadUrl: selected.downloadUrl || selected.imageUrl, prompt: selected.prompt, savedAt: new Date().toISOString() }));
+    else localStorage.removeItem("storieslens_free_generated_image");
+    $("[data-illustration-status]").textContent = selected ? "You chose this illustration. Your original drawing stays in the book." : "You chose your original drawing.";
+  }));
+  $("[data-generate-illustration]").addEventListener("click", async () => {
+    if (illustrationBusy || selectedArtwork?.privateOnly || illustrationOptions.length >= 2) return;
+    const button = $("[data-generate-illustration]");
+    const status = $("[data-illustration-status]");
+    const index = illustrationOptions.length;
+    illustrationBusy = true;
+    button.disabled = true;
+    status.textContent = `Yu is making option ${index + 1}…`;
+    const storyFacts = answers.slice(0, 3).filter(Boolean).join("\n");
+    const prompt = [
+      "Create one portrait illustration for the opening page of this child-authored story.",
+      "Use the attached approved drawing as the visual anchor. Preserve its characters, shapes and playful line style.",
+      "Use only the child's own story facts below as content; do not invent new characters, actions or an ending:",
+      storyFacts,
+      "Show one clear, age-appropriate opening moment. Leave a quiet area for a separate editable text layer. No letters, captions, speech bubbles, logos or watermarks."
+    ].join("\n");
+    try {
+      const response = await fetch("/api/generate-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, aspectRatio: "3:4", assetType: "FREE_CREATE_IMAGE", projectId: savedProjectId || "", partId: `first-page-option-${index + 1}`, referenceImageUrls: [selectedArtworkData] })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.imageUrl) throw new Error(result.error || "The illustration could not be made right now.");
+      illustrationOptions.push({ imageUrl: result.imageUrl, downloadUrl: result.downloadUrl, prompt });
+      const image = $(`[data-illustration-option='${index}']`);
+      image.src = result.imageUrl;
+      image.hidden = false;
+      $(`[data-illustration-choice='${index}']`).disabled = false;
+      status.textContent = result.referenceFallback
+        ? "Option ready. Check that it still looks like your drawing before choosing it."
+        : "Option ready. You can choose it or keep your original drawing.";
+    } catch (error) {
+      status.textContent = error.message || "The illustration could not be made right now. Your drawing is safe.";
+    } finally {
+      illustrationBusy = false;
+      button.disabled = illustrationOptions.length >= 2;
+    }
   });
   $("[data-checkout]").addEventListener("click", () => {
     saveLocalDraft($("[data-story-draft]").value.trim());
@@ -1772,6 +2004,7 @@
   const existingWritingFileName = $("[data-existing-writing-file-name]");
   const openExistingWriting = () => {
     existingWritingMode = true;
+    updateDrawingMode();
     existingWritingPanel?.removeAttribute("hidden");
     existingWritingField?.focus();
     existingWritingPanel?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1780,7 +2013,7 @@
   existingWritingEntry?.addEventListener("click", openExistingWriting);
   if (["writing", "script"].includes(params.get("source"))) window.setTimeout(openExistingWriting, 0);
   if (params.get("source") === "idea") window.setTimeout(() => $("[data-seed]")?.focus(), 0);
-  existingWritingField?.addEventListener("input", () => { existingWritingMode = true; });
+  existingWritingField?.addEventListener("input", () => { existingWritingMode = true; updateDrawingMode(); });
   existingWritingFile?.addEventListener("change", async (event) => {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -1789,6 +2022,7 @@
       const imported = await window.StoriesLensWritingImport?.importFile(file);
       if (!imported?.text) throw new Error("empty_file");
       existingWritingMode = true;
+      updateDrawingMode();
       existingWritingName = String(file.name || "").slice(0, 180);
       existingWritingField.value = imported.text.slice(0, 7000);
       existingWritingFileName.textContent = imported.kind === "photo"

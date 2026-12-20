@@ -148,8 +148,13 @@
 
   async function processArtwork(file) {
     const sanitized = await removeMetadata(file);
-    const review = await reviewSanitizedArtwork(sanitized.dataUrl);
-    return { ...sanitized, review };
+    try {
+      const review = await reviewSanitizedArtwork(sanitized.dataUrl);
+      return { ...sanitized, review };
+    } catch (error) {
+      error.sanitizedArtwork = sanitized;
+      throw error;
+    }
   }
 
   async function processArtworkLocalOnly(file) {

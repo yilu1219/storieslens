@@ -22,7 +22,7 @@
     <meta name="description" content="Upload one creation, answer three questions, and see your first signed story page." />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="192x192" href="assets/app-icon-192.png" />
-    <link rel="stylesheet" href="family-flow.css?v=20261209-simple-entry" />
+    <link rel="stylesheet" href="family-flow.css?v=20261219-drawing-guide-6" />
     <link rel="stylesheet" href="yu-profile.css?v=20260915-3" />
     <link rel="stylesheet" href="pwa.css" />
     <title>Create a Story · StoriesLens</title>
@@ -57,6 +57,8 @@
             <b data-t="free">FREE</b>
           </div>
 
+          <label class="guardian-check artwork-review-consent"><input type="checkbox" data-artwork-review-consent /><span data-t="artwork-review-consent">I am the creator or their parent / guardian. I allow a private safety review of this image.</span></label>
+
           <label class="spark-upload" data-upload-label>
             <input type="file" accept="image/*,.heic,.heif,.avif" data-artwork hidden />
             <span class="spark-upload-icon" aria-hidden="true">＋</span>
@@ -65,6 +67,7 @@
             <img data-artwork-preview alt="Selected artwork preview" hidden />
           </label>
           <p class="privacy-note" data-t="privacy-note">Location and camera information are removed before the image is used.</p>
+          <p class="drawing-ready-note" data-drawing-ready hidden>Drawing ready. Add a nickname, then Yu will ask about <em>your</em> story—one question at a time.</p>
           <p class="beta-photo-note" data-t="beta-photo-note">PRIVATE BETA · Personal photos may become a private book or video. Use only photos you have permission to use.</p>
           <section class="personal-photo-consent" data-personal-photo-consent hidden aria-live="polite">
             <p>PERSONAL PHOTO · PRIVATE BETA</p>
@@ -159,10 +162,11 @@
       </section>
 
       <section class="flow-stage coach-stage" data-stage="coach" aria-labelledby="coach-title" hidden>
-        <div class="coach-progress"><span data-t="yu-asks">BARD YU ASKS · YOU ANSWER</span><strong><b data-question-number>1</b> / 3</strong></div>
+        <div class="coach-progress"><span data-t="yu-asks">BARD YU ASKS · YOU ANSWER</span><strong><b data-question-number>1</b> / <span data-question-total>3</span></strong></div>
         <div class="coach-layout">
           <div class="coach-context">
             <img data-coach-image alt="Your selected creation" hidden />
+            <button class="coach-artwork-zoom" type="button" data-open-artwork hidden>See drawing larger ↗</button>
             <span data-t="your-spark">YOUR STARTING SPARK</span>
             <p data-coach-seed></p>
           </div>
@@ -182,6 +186,8 @@
               </div>
             </div>
             <p class="flow-kicker" data-t="personal-mentor">BARD YU · YOUR ENGLISH STORY MENTOR</p>
+            <p class="coach-story-part" data-story-part hidden>CHARACTER</p>
+            <p class="coach-reflection" data-coach-reflection hidden></p>
             <h1 id="coach-title" data-question>Who is in this story, and what do they want?</h1>
             <p data-t="answer-own-words">Answer in your own words. A short sentence is enough.</p>
             <div class="coach-answer-field">
@@ -195,6 +201,7 @@
             <small class="answer-speech-note" id="answer-speech-note" data-t="answer-speech-note">Press and hold while you speak (up to 90 seconds), then release. Speech becomes editable text; live audio is not stored.</small>
             <p class="form-message" data-question-error role="alert"></p>
             <button class="primary-action" type="button" data-next-question><span data-t="next-question">Next question</span><b aria-hidden="true">→</b></button>
+            <button class="coach-back-button" type="button" data-previous-question hidden>← Change my last answer</button>
           </div>
         </div>
       </section>
@@ -288,7 +295,8 @@
           <article class="story-page" data-story-page>
             <div class="story-page-art"><img data-result-image alt="Story artwork" hidden /><span data-result-monogram aria-hidden="true">SL</span></div>
             <div class="story-page-words">
-              <input data-story-title aria-label="Story title" />
+              <label class="drawing-title-hint" for="drawing-story-title">Give your story a title. You can change this one.</label>
+              <input id="drawing-story-title" data-story-title aria-label="Story title" />
               <textarea data-story-draft aria-label="Your first story page"></textarea>
               <p><span data-t="written-by">Written by</span> <strong data-result-author></strong></p>
             </div>
@@ -297,6 +305,8 @@
           <aside class="result-actions">
             <div class="authorship-card"><span aria-hidden="true">✓</span><div><strong data-t="creator-authored">Creator authored</strong><p data-t="creator-authored-copy">Yu asked the questions. The page uses the creator’s own answers and remains editable.</p></div></div>
             <p class="save-status" data-save-status aria-live="polite"></p>
+            <button class="secondary-action" type="button" data-choose-illustration hidden>Choose my illustration →</button>
+            <a class="primary-action" href="solo-premiere.html" data-first-page-preview hidden><span>See my first book page</span><b aria-hidden="true">→</b></a>
             <a class="primary-action" href="solo-story?from=h5" data-continue><span data-t="continue-writing">Continue writing</span><b aria-hidden="true">→</b></a>
             <a class="secondary-action" href="checkout.html?offer=story-pass" data-checkout><span data-t="keep-story">Finish the full story · $19</span><b aria-hidden="true">→</b></a>
             <button class="text-action" type="button" data-start-over data-t="start-over">Start another story</button>
@@ -305,17 +315,35 @@
       </section>
     </main>
 
+    <dialog class="coach-artwork-dialog" data-artwork-dialog aria-label="Your drawing">
+      <button type="button" data-close-artwork aria-label="Close enlarged drawing">Close ×</button>
+      <img data-artwork-large alt="Your drawing enlarged" />
+    </dialog>
+
+    <dialog class="illustration-dialog" data-illustration-dialog aria-label="Choose your illustration">
+      <button class="illustration-close" type="button" data-close-illustration>Close ×</button>
+      <h2>Choose your illustration</h2>
+      <p>Your original drawing stays in the back of your book. You can use it on this page too.</p>
+      <div class="illustration-options">
+        <button type="button" data-illustration-choice="original" aria-pressed="true"><img data-illustration-original alt="Your original drawing" /><strong>Keep my drawing</strong></button>
+        <button type="button" data-illustration-choice="0" aria-pressed="false" disabled><img data-illustration-option="0" alt="AI illustration option one" hidden /><strong>AI option 1</strong></button>
+        <button type="button" data-illustration-choice="1" aria-pressed="false" disabled><img data-illustration-option="1" alt="AI illustration option two" hidden /><strong>AI option 2</strong></button>
+      </div>
+      <button class="illustration-generate" type="button" data-generate-illustration>Make an AI option · 1 image credit</button>
+      <p class="illustration-status" data-illustration-status role="status" aria-live="polite"></p>
+    </dialog>
+
     <div class="app-toast" data-toast role="status" aria-live="polite"></div>
     <script src="analytics.js"></script>
     <script src="pwa.js"></script>
     <script src="platform-client.js"></script>
     <script src="safety-client.js"></script>
-    <script src="artwork-upload-safety.js?v=20260922-mobile-heic-1"></script>
+    <script src="artwork-upload-safety.js?v=20261219-review-reuse"></script>
     <script src="yu-profile.js?v=20260915-3"></script>
     <script src="spark-handoff.js?v=20260914-1"></script>
     <script src="writing-import.js?v=20260916-2"></script>
     <script src="mentor-revision.js?v=20260915-1"></script>
     <script src="natural-voice.js?v=20260922-clear-energy-1"></script>
-    <script src="h5-app.js?v=20261219-film-entry"></script>
+    <script src="h5-app.js?v=20261219-drawing-guide-7"></script>
   </body>
 </html>

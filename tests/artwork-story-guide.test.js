@@ -1,0 +1,28 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { STORY_STEPS, normalizeArtworkStoryGuide, normalizeCoachTurn } = require("../artwork-story-guide");
+
+test("drawing guidance covers five story steps and rejects incomplete model output", () => {
+  assert.deepEqual(STORY_STEPS, ["character", "setting", "event", "turn", "ending"]);
+  const guide = {
+    observation: "I see several small panels and a title. I might be wrong.",
+    questions: [
+      "Who is the character in the first panel?",
+      "Where does this story begin?",
+      "What changes in the next panel?",
+      "What does the character decide to do?",
+      "How does your story end?"
+    ]
+  };
+  assert.deepEqual(normalizeArtworkStoryGuide(guide), guide);
+  assert.equal(normalizeArtworkStoryGuide({ ...guide, questions: guide.questions.slice(0, 3) }), null);
+  assert.equal(normalizeArtworkStoryGuide({ ...guide, questions: [...guide.questions.slice(0, 4), "The AI wrote your ending."] }), null);
+});
+
+test("adaptive teacher turn remains one short question and one reflection", () => {
+  assert.deepEqual(normalizeCoachTurn({ question: "Where does Z see this happen?", reflection: "You said Z is your main character." }), {
+    question: "Where does Z see this happen?",
+    reflection: "You said Z is your main character."
+  });
+  assert.equal(normalizeCoachTurn({ question: "I already wrote the ending.", reflection: "" }), null);
+});
