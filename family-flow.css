@@ -884,6 +884,14 @@ a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
   .flow-teacher-publisher-card > span { width: 46px; height: 46px; }
   .flow-teacher-publisher-card strong { font-size: 19px; }
   .flow-teacher-publisher-card p { font-size: 13px; }
+  .book-entry-mode .flow-header { min-height: 66px; }
+  .book-entry-mode .flow-main { padding-top: 20px; }
+  .book-entry-mode .flow-intro { margin-bottom: 16px; }
+  .book-entry-mode .flow-intro h1 { margin-bottom: 10px; font-size: clamp(39px, 10.5vw, 48px); }
+  .book-entry-mode .spark-form { padding: 16px; }
+  .book-entry-mode .spark-upload { min-height: 185px; }
+  .drawing-guide-mode .coach-context { min-height: 145px; }
+  .drawing-guide-mode .coach-question-card { padding: 18px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
