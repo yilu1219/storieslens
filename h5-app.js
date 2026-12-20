@@ -50,20 +50,40 @@
   let selectedComicTemplate = "";
   let selectedOutputFormat = "";
   let directOriginalMode = false;
+  let drawingOriginalDraft = "";
+  let previousDrawingMode = false;
+  function animateDrawing(element) {
+    if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    element.classList.remove("is-moving");
+    void element.offsetWidth;
+    element.classList.add("is-moving");
+  }
   if (params.get("simple") === "1") {
     const guidedButton = $("[data-create-form] > .primary-action");
     const directButton = $("[data-skip-questions]");
     guidedButton.before(directButton);
   }
   const answerSpeechMaxSeconds = 90;
-  const drawingStoryParts = ["CHARACTER", "SETTING", "EVENT", "TURNING POINT", "ENDING"];
+  const useIosKeyboardDictation = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  function openKeyboardDictation(field) {
+    field?.focus();
+    toast(locale === "zh" ? "请点 iPhone 键盘上的麦克风，说完后核对文字。" : "Tap the microphone on your iPhone keyboard, then check the words here.");
+  }
+  const drawingStoryParts = ["FIRST MOMENT", "SETTING", "EVENT", "TURNING POINT", "ENDING"];
   const fallbackDrawingQuestions = [
-    "Who is the main character in your drawing?",
+    "What is the main character doing in your drawing?",
     "Where does your story begin?",
     "What happens that changes your character's day?",
     "What does your character decide to do next?",
     "How does your story end?"
   ];
+  const fallbackQuestionsByAge = {
+    "5-6": ["What is happening in your picture?", "Where are they?", "What happens next?", "What do they try?", "How does it end?"],
+    "9-12": ["What is your main character doing at the start?", "Where does the story begin, and what is unusual there?", "What event changes the character's plan?", "What choice does the character make after that?", "How does that choice change the ending?"],
+    "13-17": ["What is the main character doing in the opening moment?", "How does the setting shape the character's choices?", "What event creates the central problem?", "What difficult choice turns the story?", "What has changed by the ending?"],
+    "18+": ["What action opens this story?", "Where does the story open, and why there?", "What event disrupts the opening situation?", "What consequential choice follows?", "How does the ending transform the opening?"]
+  };
+  const drawingQuestions = () => fallbackQuestionsByAge[$("[data-age-band]")?.value] || fallbackDrawingQuestions;
 
   function isDrawingGuideMode() {
     return locale === "en" && params.get("output") === "book" && Boolean(selectedArtwork) && !selectedArtwork.personalPhoto && !existingWritingMode;
@@ -75,8 +95,13 @@
     document.body.classList.toggle("book-entry-mode", locale === "en" && params.get("output") === "book" && params.get("legacy") === "1" && params.get("simple") !== "1");
     const ready = $("[data-drawing-ready]");
     if (ready) ready.hidden = !drawingMode;
+    $("[data-drawing-age]").hidden = !drawingMode;
+    $("[data-drawing-motion-tools]").hidden = !drawingMode;
+    $("[data-creator-account-label]").hidden = drawingMode;
     const guidedButton = $("[data-create-form] > .primary-action span");
-    if (guidedButton && drawingMode) guidedButton.textContent = selectedArtwork.privateOnly ? "Tell Yu about my drawing" : "Let Yu look at my drawing";
+    if (guidedButton && drawingMode) guidedButton.textContent = selectedArtwork.privateOnly ? "Tell Lens about my drawing" : "Let Lens look at my drawing";
+    else if (guidedButton && previousDrawingMode) guidedButton.textContent = t("meet-questions");
+    previousDrawingMode = drawingMode;
     if (document.body.classList.contains("book-entry-mode")) {
       $("[data-upload-label] strong").textContent = drawingMode ? "Change drawing" : "Choose a drawing";
       $("[data-upload-label] small").textContent = drawingMode ? "" : "Take a photo or choose one · HEIC works too";
@@ -402,7 +427,10 @@
     }
   };
 
-  const t = (key) => copy[locale][key] || key;
+  const t = (key) => {
+    const value = copy[locale][key] || key;
+    return locale === "en" && typeof value === "string" ? value.replaceAll("Bard Yu", "Lens").replaceAll("Yu", "Lens") : value;
+  };
 
   function toast(message, isError = false) {
     const node = $("[data-toast]");
@@ -448,13 +476,13 @@
     if (params.get("output") === "film" && params.get("simple") !== "1" && locale === "en") {
       $("[data-t='start-title-one']").textContent = "Your film";
       $("[data-t='start-title-two']").textContent = "starts with your story.";
-      $("[data-t='start-intro']").textContent = "Upload a drawing or draft, or begin with words or voice. Keep your original; Yu’s guidance is optional.";
+      $("[data-t='start-intro']").textContent = "Upload a drawing or draft, or begin with words or voice. Keep your original; Lens's guidance is optional.";
     }
     if (params.get("output") === "book" && params.get("legacy") === "1" && locale === "en" && params.get("simple") !== "1") {
       $("[data-t='start-kicker']").textContent = "DRAW · TELL · MAKE A BOOK";
       $("[data-t='start-title-one']").textContent = "Your drawing";
       $("[data-t='start-title-two']").textContent = "has a story.";
-      $("[data-t='start-intro']").textContent = "Upload a drawing. Yu asks one question at a time. You choose every word.";
+      $("[data-t='start-intro']").textContent = "Upload a drawing. See it move. Then tell your story, one moment at a time.";
       $("[data-t='bring-one']").textContent = "Start with your drawing.";
       $("[data-t='upload-title']").textContent = "Choose a drawing";
       $("[data-t='upload-help']").textContent = "Take a photo or choose one · HEIC works too";
@@ -463,14 +491,20 @@
       $("[data-t='start-kicker']").textContent = "START WITH YOUR IDEA";
       $("[data-t='start-title-one']").textContent = params.get("output") === "film" ? "Your film" : "Your book";
       $("[data-t='start-title-two']").textContent = "starts here.";
-      $("[data-t='start-intro']").textContent = "Write or speak one idea. Keep your own words, or ask Yu for help.";
+      $("[data-t='start-intro']").textContent = "Write or speak one idea. Keep your own words, or ask Lens for help.";
       $("[data-t='or-words']").textContent = "Your idea";
       $("[data-seed]").placeholder = params.get("output") === "film" ? "What happens in your film?" : "What is your story about?";
       $("[data-t='skip-questions']").textContent = params.get("output") === "film" ? "Continue to my film" : "Continue to my book";
-      $("[data-t='meet-questions']").textContent = "Ask Yu for help instead";
+      $("[data-t='meet-questions']").textContent = "Ask Lens for help instead";
     }
     renderDirectOriginalCopy();
     updateDrawingMode();
+    if (useIosKeyboardDictation) {
+      const seedVoice = $("[data-speech]");
+      const voiceLabel = $("b", seedVoice);
+      if (voiceLabel) voiceLabel.textContent = locale === "zh" ? "听写" : "Dictate";
+      seedVoice.setAttribute("aria-label", locale === "zh" ? "打开键盘后使用 iPhone 听写" : "Open keyboard to use iPhone dictation");
+    }
     if (forcedLocale === "zh") $("[data-language]").value = "zh";
     if (!$("[data-stage='coach']").hidden) renderQuestion();
     document.title = locale === "zh" ? "开始创作 · 语镜故事" : "Create a Story · StoriesLens";
@@ -481,7 +515,7 @@
     const isFilm = selectedOutputFormat === "film";
     $("#result-title").textContent = isDrawingGuideMode() ? "Your story is ready!" : (locale === "zh" ? "你的原文已准备好，可以继续制作。" : "Your original writing is ready to make.");
     if (isDrawingGuideMode()) $("[data-t='edit-before-save']").textContent = "Read it and change any words you want. This is your story.";
-    $(".authorship-card p").textContent = isDrawingGuideMode() ? "Yu asked questions. You chose every word and can change it here." : (locale === "zh" ? "原文已经保留；后续插画、镜头和文字修改都由你确认。" : "Your original words are preserved. You approve later illustrations, scenes and text changes.");
+    $(".authorship-card p").textContent = isDrawingGuideMode() ? "Lens asked questions. You chose every word and can change it here." : (locale === "zh" ? "原文已经保留；后续插画、镜头和文字修改都由你确认。" : "Your original words are preserved. You approve later illustrations, scenes and text changes.");
     $("[data-continue] span").textContent = locale === "zh" ? (isFilm ? "制作电影镜头" : "继续制作插画电子书") : (isFilm ? "Build film scenes" : "Illustrate and make my ebook");
     $("[data-first-page-preview]").hidden = !isDrawingGuideMode();
     $("[data-choose-illustration]").hidden = !isDrawingGuideMode();
@@ -747,7 +781,7 @@
     button.classList.toggle("is-listening", isListening);
     button.setAttribute("aria-pressed", String(isListening));
     const label = $("span", button);
-    if (label) label.textContent = isDrawingGuideMode() ? (isListening ? "Tap to stop" : "Tap to speak") : t(isListening ? "stop-answer-voice" : "answer-by-voice");
+    if (label) label.textContent = useIosKeyboardDictation ? "Use iPhone dictation" : isDrawingGuideMode() ? (isListening ? "Tap to stop" : "Tap to speak") : t(isListening ? "stop-answer-voice" : "answer-by-voice");
     const timer = $("[data-answer-speech-time]", button);
     if (timer) {
       timer.hidden = !isListening;
@@ -755,7 +789,7 @@
     }
     button.setAttribute("aria-label", isListening
       ? `${t("listening")} ${formatAnswerSpeechTime(elapsedSeconds)}. ${t("stop-answer-voice")}`
-      : (isDrawingGuideMode() ? "Tap to speak" : t("answer-by-voice")));
+      : (useIosKeyboardDictation ? "Use iPhone keyboard microphone" : isDrawingGuideMode() ? "Tap to speak" : t("answer-by-voice")));
   }
 
   function clearAnswerSpeechTimers() {
@@ -857,6 +891,7 @@
 
   function beginAnswerSpeech() {
     if (answerSpeechHolding) return;
+    if (useIosKeyboardDictation) return openKeyboardDictation($("[data-answer]"));
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       $("[data-answer]")?.focus();
@@ -881,6 +916,12 @@
     stopQuestionSpeech();
     const drawingMode = isDrawingGuideMode();
     const questionTotal = drawingMode ? drawingStoryParts.length : 3;
+    $("[data-quick-page]").hidden = !drawingMode;
+    if (drawingMode) {
+      $("[data-t='yu-asks']").textContent = "LENS ASKS · YOU CREATE";
+      $("[data-t='bard-yu-badge']").textContent = "LENS";
+      $("[data-t='read-question']").textContent = "Hear the question";
+    }
     $("[data-question-number]").textContent = String(questionIndex + 1);
     $("[data-question-total]").textContent = String(questionTotal);
     $("[data-story-part]").hidden = !drawingMode;
@@ -896,13 +937,13 @@
       film: ["电影的第一个镜头里，观众看见什么？", "这个场景里最重要的动作或声音是什么？", "镜头结束时，什么已经和开始时不同？"]
     };
     const profile = collectChineseCreativeProfile();
-    $("[data-question]").textContent = profile ? chineseQuestions[profile.format][Math.min(questionIndex, 2)] : (drawingMode ? (artworkGuide?.questions?.[questionIndex] || fallbackDrawingQuestions[questionIndex]) : copy[locale].questions[Math.min(questionIndex, 2)]);
+    $("[data-question]").textContent = profile ? chineseQuestions[profile.format][Math.min(questionIndex, 2)] : (drawingMode ? (artworkGuide?.questions?.[questionIndex] || drawingQuestions()[questionIndex]) : copy[locale].questions[Math.min(questionIndex, 2)]);
     $("[data-next-question] span").textContent = questionIndex === questionTotal - 1 ? t("see-page") : t("next-question");
     $("[data-answer]").value = answers[questionIndex] || "";
     $("[data-question-error]").textContent = "";
     const speechNote = $("#answer-speech-note");
     if (speechNote) speechNote.textContent = isDrawingGuideMode()
-      ? "Tap to speak, then tap to stop. Your words appear here so you can change them. Audio is not saved."
+      ? (useIosKeyboardDictation ? "Tap the button, then the microphone on the iPhone keyboard. Check and edit the words here." : "Tap to speak, then tap to stop. Your words appear here so you can change them. Audio is not saved.")
       : t("answer-speech-note");
     updateAnswerSpeechButton(false);
     window.setTimeout(() => {
@@ -1222,7 +1263,7 @@
   function fallbackMentorResult(item) {
     const checked = window.StoriesLensMentorRevision.basicCheck(item.original, locale);
     if (locale === "zh") return { suggestion: checked.suggestion, strength: "你已经写出了一个完整、可以继续发展的想法。", grammarNote: checked.changed ? "先让空格和句末标点更清楚。" : "这一句的基本语法和标点已经清楚。", grammarCategory: checked.changed ? "punctuation" : "clear", writingNote: "先保留你的原意；联网后羽大师会再检查画面、行动和表达。", priority: checked.changed ? "先让句末停顿更清楚。" : "先保留你的声音。", microLesson: "标点像朗读时的呼吸。先把一句话读完，再决定在哪里停下来。", question: "这是你原来想表达的意思吗？", source: "on-device" };
-    return { suggestion: checked.suggestion, strength: "You have expressed one complete idea that the story can build on.", grammarNote: checked.changed ? "Begin with a capital letter and give the sentence a clear ending." : "The sentence is grammatically clear as written.", grammarCategory: checked.changed ? "punctuation" : "clear", writingNote: "Keep your meaning and voice; Yu will check imagery, action, and organization when the live coach is available.", priority: checked.changed ? "Give the sentence a clear beginning and ending." : "Keep your voice.", microLesson: "Punctuation shows a reader where your voice begins, pauses, and finishes.", question: "Is this what you mean?", source: "on-device" };
+    return { suggestion: checked.suggestion, strength: "You have expressed one complete idea that the story can build on.", grammarNote: checked.changed ? "Begin with a capital letter and give the sentence a clear ending." : "The sentence is grammatically clear as written.", grammarCategory: checked.changed ? "punctuation" : "clear", writingNote: "Keep your meaning and voice; the live coach can check imagery, action, and organization later.", priority: checked.changed ? "Give the sentence a clear beginning and ending." : "Keep your voice.", microLesson: "Punctuation shows a reader where your voice begins, pauses, and finishes.", question: "Is this what you mean?", source: "on-device" };
   }
 
   function renderMentorResult(item, result) {
@@ -1281,14 +1322,21 @@
     $("[data-revision-actions]").hidden = true;
     $("[data-revision-rehearsal]").hidden = true;
     $("[data-revision-error]").textContent = "";
+    if (window.StoriesLensStaticPreview) {
+      renderMentorResult(item, fallbackMentorResult(item));
+      $("[data-revision-error]").textContent = "This phone preview offers a basic writing check. Live Lens suggestions are not connected here yet.";
+      return;
+    }
     const learningProfile = collectLearningProfile();
     const chineseProfile = collectChineseCreativeProfile();
     const priorityArea = learningProfile?.priorityArea || "";
     const priorityRange = learningProfile?.areaRanges?.[priorityArea] || {};
     const numericGrade = Number(learningProfile?.grade);
-    const creatorLevel = $(`[data-age]`).value === "under18" && (!Number.isFinite(numericGrade) || numericGrade <= 2) ? "expression" : "developing";
+    const ageBand = $("[data-age-band]")?.value || "";
+    const creatorLevel = $(`[data-age]`).value === "under18" && (["5-6", "7-8"].includes(ageBand) || (!ageBand && (!Number.isFinite(numericGrade) || numericGrade <= 2))) ? "expression" : "developing";
+    const ageStartingGrade = { "5-6": "K", "7-8": "2", "9-12": "5", "13-17": "9" }[ageBand];
     try {
-      const response = await platform.api("/api/writing-assistant", { method: "POST", body: JSON.stringify({ mode: "solo", action: "check", storyLanguage: $(`[data-language]`).value, studentDraft: mentorRevisionItems.map((entry) => entry.original).join("\n"), selectedText: item.original, revisionHistory: mentorRevisionItems.slice(0, mentorRevisionIndex).map((entry) => entry.accepted).filter(Boolean).join("\n"), inspiration: storySeed(), grade: learningProfile?.grade || ($(`[data-age]`).value === "under18" ? "3" : undefined), skillFocus: priorityArea || "grammar and narrative revision", learningGoal: learningProfile?.parentGoal || "", mapRitScore: learningProfile?.overallRit, mapRitLow: priorityRange.low, mapRitHigh: priorityRange.high, mapInstructionalArea: priorityArea, creatorLevel, coachLens: chineseProfile?.coachLens || "foundation", genre: chineseProfile?.format === "film" ? "screenplay" : "story" }) });
+      const response = await platform.api("/api/writing-assistant", { method: "POST", body: JSON.stringify({ mode: "solo", action: "check", storyLanguage: $(`[data-language]`).value, studentDraft: mentorRevisionItems.map((entry) => entry.original).join("\n"), selectedText: item.original, revisionHistory: mentorRevisionItems.slice(0, mentorRevisionIndex).map((entry) => entry.accepted).filter(Boolean).join("\n"), inspiration: storySeed(), grade: learningProfile?.grade || ageStartingGrade || ($(`[data-age]`).value === "under18" ? "3" : undefined), skillFocus: priorityArea || "grammar and narrative revision", learningGoal: learningProfile?.parentGoal || "", mapRitScore: learningProfile?.overallRit, mapRitLow: priorityRange.low, mapRitHigh: priorityRange.high, mapInstructionalArea: priorityArea, creatorLevel, coachLens: chineseProfile?.coachLens || "foundation", genre: chineseProfile?.format === "film" ? "screenplay" : "story" }) });
       if (requestedIndex !== mentorRevisionIndex) return;
       const result = response.result || {};
       if (result.authorshipCheck !== "pass") result.suggestion = item.original;
@@ -1300,7 +1348,7 @@
       if (errorCode === "CHINA_AI_ROUTE_UNAVAILABLE") {
         $("[data-revision-error]").textContent = locale === "zh"
           ? "中国区在线羽大师尚未完成国内模型连接。本次先使用本机基础检查；你的文字不会转到海外模型。"
-          : "Yu’s Mainland China model connection is not ready yet. This review stays on the basic on-device check and your writing is not routed overseas.";
+          : "The Mainland China model connection is not ready yet. This review stays on the basic on-device check and your writing is not routed overseas.";
       } else if (errorCode === "CONTENT_POLICY_BLOCKED") {
         $("[data-revision-error]").textContent = locale === "zh"
           ? "安全检查暂时无法确认这句话。请检查是否包含血腥、暴力、色情或危险内容；如果没有，请稍后重试。"
@@ -1308,22 +1356,22 @@
       } else if (_error?.status === 429) {
         $("[data-revision-error]").textContent = locale === "zh"
           ? "羽大师现在收到的问题较多。本次先使用本机基础检查，请稍后再试。"
-          : "Yu is answering many creators right now. This sentence uses the basic on-device check; try the live review again shortly.";
+          : "Lens is answering many creators right now. This sentence uses the basic on-device check; try the live review again shortly.";
       } else {
         $("[data-revision-error]").textContent = locale === "zh"
           ? "在线羽大师暂时没有连接成功，本次先使用本机基础检查。请检查网络或稍后再试。"
-          : "The live Yu connection did not complete, so this sentence uses the basic on-device check. Check the connection or try again shortly.";
+          : "The live Lens connection did not complete, so this sentence uses the basic on-device check. Check the connection or try again shortly.";
       }
     }
   }
 
-  function beginMentorReview() {
+  function beginMentorReview(draftToReview = "") {
     const revision = window.StoriesLensMentorRevision;
     if (!revision) { buildFirstPage(); return; }
     mentorRevisionItems = revision.buildItems(
-      existingWritingMode ? [storySeed()] : [storySeed(), ...answers],
+      draftToReview ? [draftToReview] : existingWritingMode ? [storySeed()] : [storySeed(), ...answers],
       locale,
-      existingWritingMode ? 80 : undefined
+      draftToReview || existingWritingMode ? 80 : undefined
     );
     if (!mentorRevisionItems.length) { buildFirstPage(); return; }
     mentorRevisionIndex = 0;
@@ -1413,6 +1461,14 @@
     mentorRevisionCompleted = true;
     stopMentorSpeech();
     window.StoriesLensAnalytics?.track("mentor_revision_completed", { language: locale, sentenceCount: mentorRevisionItems.length, mode: "solo" });
+    if (isDrawingGuideMode()) {
+      const draft = $("[data-story-draft]");
+      draft.value = mentorReviewedDraft;
+      draft.dispatchEvent(new Event("input", { bubbles: true }));
+      $("[data-restore-drawing-story]").hidden = false;
+      showStage("result");
+      return;
+    }
     showGrammarLabStage();
   }
 
@@ -1446,6 +1502,9 @@
     }
     showStage("result");
     renderDirectOriginalCopy();
+    $("[data-review-drawing-story]").hidden = !isDrawingGuideMode();
+    $("[data-play-story-page]").hidden = !isDrawingGuideMode();
+    $("[data-review-drawing-story]").textContent = window.StoriesLensStaticPreview ? "Check my writing →" : "Ask Lens for writing suggestions →";
     window.StoriesLensAnalytics?.track("first_story_page_created", {
       language: $("[data-language]").value,
       hasArtwork: Boolean(selectedArtwork),
@@ -1498,6 +1557,7 @@
     preview.src = selectedArtworkData;
     preview.hidden = false;
     $("[data-upload-label]").classList.add("has-image");
+    animateDrawing(preview);
     $("[data-coach-image]").src = selectedArtworkData;
     $("[data-coach-image]").hidden = false;
     $("[data-open-artwork]").hidden = false;
@@ -1524,6 +1584,11 @@
     const learningProfileError = validateLearningProfile(learningProfile);
     if (!selectedArtwork && !seed) {
       message.textContent = locale === "zh" ? "请上传一份作品，或者先写下一句话。" : "Upload one creation or begin with one sentence.";
+      return;
+    }
+    if (isDrawingGuideMode() && !$("[data-age-band]").value) {
+      message.textContent = "Choose the creator's age range so the questions start at the right level.";
+      $("[data-age-band]").focus();
       return;
     }
     if (!$("[data-creator-name]").value.trim() && !existingWritingMode) {
@@ -1567,7 +1632,7 @@
     if (chineseCreativeProfile) localStorage.setItem("storieslens_chinese_creative_profile", JSON.stringify(chineseCreativeProfile));
     if ($("[data-learning-profile-status]")) {
       $("[data-learning-profile-status]").textContent = learningProfile
-        ? (locale === "zh" ? "学习档案已准备好，将用于调整羽导师的指导。" : "Learning Profile ready. Yu will adapt the guidance.")
+        ? (locale === "zh" ? "学习档案已准备好，将用于调整羽导师的指导。" : "Learning Profile ready. Lens will adapt the guidance.")
         : "";
     }
     answers = [];
@@ -1602,7 +1667,7 @@
         guideBusy = true;
         const submitButton = $("[data-create-form] > .primary-action");
         submitButton.disabled = true;
-        message.textContent = "Yu is looking at your drawing…";
+        message.textContent = "Lens is looking at your drawing…";
         try {
           const controller = new AbortController();
           const timeout = window.setTimeout(() => controller.abort(), 15000);
@@ -1611,7 +1676,7 @@
             const response = await fetch("/api/guide-artwork", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ imageDataUrl: guideImage, metadataRemoved: true }),
+              body: JSON.stringify({ imageDataUrl: guideImage, metadataRemoved: true, ageBand: $("[data-age-band]").value }),
               signal: controller.signal
             });
             if (response.ok) {
@@ -1630,7 +1695,7 @@
       selectedOutputFormat = "book";
     }
     $("[data-coach-seed]").textContent = isDrawingGuideMode()
-      ? (artworkGuide?.observation || "Yu cannot inspect this drawing right now. Tell Yu what you see; Yu will follow your lead.")
+      ? (artworkGuide?.observation || "Lens cannot inspect this drawing right now. Tell Lens what you see; Lens will follow your lead.")
       : seed || (locale === "zh" ? "我上传的这份作品" : "My uploaded creation");
     renderQuestion();
     showStage("coach");
@@ -1664,7 +1729,7 @@
       coachBusy = true;
       const nextButton = $("[data-next-question]");
       nextButton.disabled = true;
-      $("[data-next-question] span").textContent = "Yu is thinking…";
+      $("[data-next-question] span").textContent = "Lens is thinking…";
       try {
         const controller = new AbortController();
         const timeout = window.setTimeout(() => controller.abort(), 10000);
@@ -1672,13 +1737,13 @@
           const response = await fetch("/api/guide-artwork-turn", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ step: questionIndex + 1, answers: answers.slice(0, questionIndex + 1), observation: artworkGuide?.observation || "" }),
+            body: JSON.stringify({ step: questionIndex + 1, answers: answers.slice(0, questionIndex + 1), observation: artworkGuide?.observation || "", ageBand: $("[data-age-band]").value }),
             signal: controller.signal
           });
           if (response.ok) {
             const turn = await response.json();
             if (typeof turn.question === "string" && turn.question.endsWith("?")) {
-              artworkGuide ||= { questions: fallbackDrawingQuestions.slice(), reflections: [] };
+              artworkGuide ||= { questions: drawingQuestions().slice(), reflections: [] };
               artworkGuide.questions[questionIndex + 1] = turn.question;
               artworkGuide.reflections ||= [];
               artworkGuide.reflections[questionIndex + 1] = String(turn.reflection || "");
@@ -1691,6 +1756,21 @@
     questionIndex += 1;
     renderQuestion();
     $("[data-answer]").focus();
+  });
+
+  $("[data-quick-page]").addEventListener("click", () => {
+    if (coachBusy || !isDrawingGuideMode()) return;
+    const answer = $("[data-answer]").value.trim();
+    if (!answer) {
+      $("[data-question-error]").textContent = "Tell one thing happening in your drawing first.";
+      return;
+    }
+    if (window.StoriesLensSafety && !window.StoriesLensSafety.check(answer).safe) {
+      $("[data-question-error]").textContent = window.StoriesLensSafety.message;
+      return;
+    }
+    answers[questionIndex] = answer;
+    buildFirstPage();
   });
 
   $("[data-previous-question]").addEventListener("click", () => {
@@ -1714,7 +1794,7 @@
   });
   const answerSpeechButton = $("[data-answer-speech]");
   answerSpeechButton?.addEventListener("pointerdown", (event) => {
-    if (isDrawingGuideMode()) return;
+    if (isDrawingGuideMode() || useIosKeyboardDictation) return;
     if (event.button !== 0) return;
     event.preventDefault();
     answerSpeechPointerId = event.pointerId;
@@ -1722,21 +1802,21 @@
     beginAnswerSpeech();
   });
   answerSpeechButton?.addEventListener("pointerup", (event) => {
-    if (isDrawingGuideMode()) return;
+    if (isDrawingGuideMode() || useIosKeyboardDictation) return;
     if (answerSpeechPointerId !== null && event.pointerId !== answerSpeechPointerId) return;
     event.preventDefault();
     stopAnswerSpeech("release");
   });
-  answerSpeechButton?.addEventListener("pointercancel", () => { if (!isDrawingGuideMode()) stopAnswerSpeech("release"); });
+  answerSpeechButton?.addEventListener("pointercancel", () => { if (!isDrawingGuideMode() && !useIosKeyboardDictation) stopAnswerSpeech("release"); });
   answerSpeechButton?.addEventListener("keydown", (event) => {
-    if (isDrawingGuideMode()) return;
+    if (isDrawingGuideMode() || useIosKeyboardDictation) return;
     if ((event.key === " " || event.key === "Enter") && !event.repeat) {
       event.preventDefault();
       beginAnswerSpeech();
     }
   });
   answerSpeechButton?.addEventListener("keyup", (event) => {
-    if (isDrawingGuideMode()) return;
+    if (isDrawingGuideMode() || useIosKeyboardDictation) return;
     if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
       stopAnswerSpeech("release");
@@ -1745,6 +1825,7 @@
   answerSpeechButton?.addEventListener("contextmenu", (event) => event.preventDefault());
   answerSpeechButton?.addEventListener("click", (event) => {
     event.preventDefault();
+    if (useIosKeyboardDictation) return openKeyboardDictation($("[data-answer]"));
     if (isDrawingGuideMode()) {
       if (answerSpeechHolding) stopAnswerSpeech("release");
       else beginAnswerSpeech();
@@ -1866,9 +1947,32 @@
   $("[data-open-artwork]").addEventListener("click", () => {
     if (selectedArtworkData) $("[data-artwork-dialog]").showModal();
   });
+  $("[data-replay-drawing]").addEventListener("click", () => animateDrawing($("[data-artwork-preview]")));
+  $("[data-play-story-page]").addEventListener("click", () => {
+    animateDrawing($("[data-result-image]"));
+    const draft = $("[data-story-draft]").value.trim();
+    if (!draft || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(draft.slice(0, 1400));
+    utterance.lang = $("[data-language]").value === "zh" ? "zh-CN" : "en-US";
+    utterance.rate = 0.92;
+    window.speechSynthesis.speak(utterance);
+  });
   $("[data-close-artwork]").addEventListener("click", () => $("[data-artwork-dialog]").close());
   $("[data-artwork-dialog]").addEventListener("close", () => $("[data-artwork-large]").classList.remove("is-zoomed"));
   $("[data-artwork-large]").addEventListener("click", (event) => event.currentTarget.classList.toggle("is-zoomed"));
+  $("[data-review-drawing-story]").addEventListener("click", () => {
+    const draft = $("[data-story-draft]").value.trim();
+    if (!draft) return toast("Write a sentence before asking Lens to review it.", true);
+    if (!drawingOriginalDraft) drawingOriginalDraft = draft;
+    beginMentorReview(draft);
+  });
+  $("[data-restore-drawing-story]").addEventListener("click", () => {
+    if (!drawingOriginalDraft) return;
+    $("[data-story-draft]").value = drawingOriginalDraft;
+    $("[data-story-draft]").dispatchEvent(new Event("input", { bubbles: true }));
+    $("[data-restore-drawing-story]").hidden = true;
+  });
   $("[data-choose-illustration]").addEventListener("click", () => {
     $("[data-illustration-original]").src = selectedArtworkData;
     $$("[data-illustration-choice]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.illustrationChoice === selectedIllustration)));
@@ -1904,7 +2008,7 @@
     const index = illustrationOptions.length;
     illustrationBusy = true;
     button.disabled = true;
-    status.textContent = `Yu is making option ${index + 1}…`;
+    status.textContent = `Making option ${index + 1}…`;
     const storyFacts = answers.slice(0, 3).filter(Boolean).join("\n");
     const prompt = [
       "Create one portrait illustration for the opening page of this child-authored story.",
@@ -1944,6 +2048,12 @@
 
   $("[data-age]").addEventListener("change", (event) => {
     $("[data-guardian-check]").hidden = event.currentTarget.value !== "under18";
+  });
+  $("[data-age-band]").addEventListener("change", (event) => {
+    const child = event.currentTarget.value && event.currentTarget.value !== "18+";
+    $("[data-age]").value = child ? "under18" : "adult";
+    $("[data-guardian-check]").hidden = !child;
+    $("[data-form-message]").textContent = "";
   });
 
   $("[data-language]").addEventListener("change", () => {
@@ -2029,8 +2139,8 @@
         ? `${existingWritingName} · ${locale === "zh" ? "文字已识别，请先核对" : "text extracted—please check it"}`
         : `${existingWritingName} · ${locale === "zh" ? "已在本机读取" : "read on this device"}`;
       toast(imported.kind === "photo"
-        ? (locale === "zh" ? "作文照片已识别。请先核对文字，再开始让羽大师逐句修改。" : "Your writing photo was transcribed. Check the text, then confirm your original or ask Yu for help.")
-        : (locale === "zh" ? "作文已准备好。点击下方按钮，羽大师会开始逐句修改。" : "Your writing is ready. Confirm your original or ask Yu for help."));
+        ? (locale === "zh" ? "作文照片已识别。请先核对文字，再开始让羽大师逐句修改。" : "Your writing photo was transcribed. Check the text, then confirm your original or ask Lens for help.")
+        : (locale === "zh" ? "作文已准备好。点击下方按钮，羽大师会开始逐句修改。" : "Your writing is ready. Confirm your original or ask Lens for help."));
     } catch (error) {
       const privateInfo = error?.reasonCode === "personal_information" || error?.reasonCode === "personal_name" || error?.reasonCode === "school_information" || error?.reasonCode === "contact_information";
       toast(privateInfo
@@ -2043,6 +2153,7 @@
   const chineseIdeaEntry = $("[data-chinese-idea-entry]");
   const handleSpeechInput = () => {
     existingWritingMode = false;
+    if (useIosKeyboardDictation) return openKeyboardDictation($("[data-seed]"));
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       $("[data-seed]")?.focus();
