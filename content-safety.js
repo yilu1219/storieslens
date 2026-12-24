@@ -116,6 +116,7 @@ async function callOpenAIModeration(input, { useStrictScores = true } = {}) {
   try {
     const response = await fetch("https://api.openai.com/v1/moderations", {
       method: "POST",
+      signal: AbortSignal.timeout(10000),
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json"
@@ -162,6 +163,7 @@ async function callOpenRouterSafety(input, { image = false } = {}) {
   try {
     const response = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
+      signal: AbortSignal.timeout(10000),
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",

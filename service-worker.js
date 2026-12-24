@@ -1,4 +1,4 @@
-const VERSION = "storieslens-pwa-v109-story-resume";
+const VERSION = "storieslens-pwa-v110-story-flow";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const APP_SHELL = [
@@ -34,7 +34,7 @@ const APP_SHELL = [
   "/family-flow.css?v=20260916-6",
   "/chinese-studio.css?v=20260916-5",
   "/natural-voice.js?v=20260922-clear-energy-1",
-  "/h5-app.js?v=20260922-clear-energy-1",
+  "/h5-app.js?v=20261113-story-flow-1",
   "/spark-handoff.js?v=20260917-story-reference-1",
   "/writing-import.js?v=20260916-2",
   "/yu-profile.css?v=20260921-owl-orbit-1",
@@ -52,7 +52,7 @@ const APP_SHELL = [
   "/my-stories.js?v=20260927-book-route-1",
   "/movie-studio.js?v=20260927-book-studio-2",
   "/safety-client.js",
-  "/artwork-upload-safety.js?v=20260922-mobile-heic-1",
+  "/artwork-upload-safety.js?v=20261113-story-flow-1",
   "/pwa.js",
   "/offline.js",
   "/assets/storieslens-logo.png",

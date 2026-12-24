@@ -50,15 +50,17 @@
         const chosenTitle = String(work.storyTitle || dna?.storyTitle || "").trim();
         const title = chosenTitle.slice(0, 70) || String(dna?.inspiration || setup?.seed || "My Original Story").split(/[.!?。！？]/)[0].slice(0, 70) || "My Original Story";
         const author = setup?.displayName || "Creator";
-        if (setup?.origin === "work" && dna?.source === "work" && setup?.outputFormat === "book") {
+        if (setup?.origin === "work" && dna?.source === "work" && setup?.outputFormat === "book" && setup.storyLanguage === "en") {
           const builderUrl = "visual-write.html?mode=free&from=h5&storyLang=" + encodeURIComponent(setup.storyLanguage || "en") + "&output=book&editor=1&direct=original";
+          const bookUrl = "photos-to-ebook?locale=en&from=story";
           document.querySelector(".eyebrow").textContent = "Your first book page";
           document.querySelector('[data-format="film"]').hidden = true;
-          document.querySelector(".actions .primary").href = builderUrl;
-          document.querySelector(".actions .primary").textContent = "Keep building my book";
+          document.querySelector(".actions .primary").href = bookUrl;
+          document.querySelector(".actions .primary").textContent = "Finish my ebook →";
           document.querySelector(".top-actions > a").href = builderUrl;
           document.querySelector(".actions > a:not(.primary)").href = builderUrl;
           document.querySelector("[data-print]").hidden = true;
+          document.querySelector("[data-first-page-note]").textContent = "Check every page, add a name, then preview and download a watermarked A5 ebook.";
           document.querySelector("[data-first-page-note]").hidden = false;
           document.querySelector("[data-payment-note]").hidden = true;
         }

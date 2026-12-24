@@ -70,19 +70,19 @@
     field?.focus();
     toast(locale === "zh" ? "请点 iPhone 键盘上的麦克风，说完后核对文字。" : "Tap the microphone on your iPhone keyboard, then check the words here.");
   }
-  const drawingStoryParts = ["FIRST MOMENT", "SETTING", "EVENT", "TURNING POINT", "ENDING"];
+  const drawingStoryParts = ["CHARACTER", "SETTING", "FIRST PROBLEM", "BIGGER PROBLEM", "SOLUTION"];
   const fallbackDrawingQuestions = [
-    "What is the main character doing in your drawing?",
-    "Where does your story begin?",
-    "What happens that changes your character's day?",
-    "What does your character decide to do next?",
-    "How does your story end?"
+    "Who is in your drawing, and what do they hope to do?",
+    "Where does this story happen?",
+    "What first gets in their way?",
+    "What makes the problem harder?",
+    "How do they make things better in the end?"
   ];
   const fallbackQuestionsByAge = {
-    "5-6": ["What is happening in your picture?", "Where are they?", "What happens next?", "What do they try?", "How does it end?"],
-    "9-12": ["What is your main character doing at the start?", "Where does the story begin, and what is unusual there?", "What event changes the character's plan?", "What choice does the character make after that?", "How does that choice change the ending?"],
-    "13-17": ["What is the main character doing in the opening moment?", "How does the setting shape the character's choices?", "What event creates the central problem?", "What difficult choice turns the story?", "What has changed by the ending?"],
-    "18+": ["What action opens this story?", "Where does the story open, and why there?", "What event disrupts the opening situation?", "What consequential choice follows?", "How does the ending transform the opening?"]
+    "5-6": ["Who is in your picture, and what do they want?", "Where are they?", "What little problem happens?", "What makes it harder?", "How do they fix it?"],
+    "9-12": ["Who is your main character, and what do they want?", "Where does the story begin?", "What first blocks the character's goal?", "What second problem raises the stakes?", "How does the character solve it, and what changes?"],
+    "13-17": ["What does your main character want in this opening?", "How does the setting shape that goal?", "What first conflict challenges the character?", "What deeper complication forces a choice?", "How does the character resolve the conflict and change?"],
+    "18+": ["What does the protagonist want in the opening?", "How does the setting affect that desire?", "What first obstacle disrupts the plan?", "What second complication raises the cost?", "What choice resolves the conflict, and what changes?"]
   };
   const drawingQuestions = () => fallbackQuestionsByAge[$("[data-age-band]")?.value] || fallbackDrawingQuestions;
 
@@ -523,7 +523,7 @@
     $(".authorship-card p").textContent = isDrawingGuideMode() ? "Lens asked questions. You chose every word and can change it here." : (locale === "zh" ? "原文已经保留；后续插画、镜头和文字修改都由你确认。" : "Your original words are preserved. You approve later illustrations, scenes and text changes.");
     $("[data-continue] span").textContent = locale === "zh" ? (isFilm ? "制作电影镜头" : "继续制作插画电子书") : (isFilm ? "Build film scenes" : "Illustrate and make my ebook");
     $("[data-first-page-preview]").hidden = !isDrawingGuideMode();
-    $("[data-choose-illustration]").hidden = !isDrawingGuideMode();
+    $("[data-choose-illustration]").hidden = !isDrawingGuideMode() || Boolean(selectedArtwork?.privateOnly);
     $("[data-continue]").classList.toggle("primary-action", !isDrawingGuideMode());
     $("[data-continue]").classList.toggle("secondary-action", isDrawingGuideMode());
     if (isDrawingGuideMode()) $("[data-continue] span").textContent = "Keep building my book";
@@ -921,7 +921,11 @@
     stopQuestionSpeech();
     const drawingMode = isDrawingGuideMode();
     const questionTotal = drawingMode ? drawingStoryParts.length : 3;
-    $("[data-quick-page]").hidden = !drawingMode;
+    $("[data-quick-page]").hidden = !drawingMode || questionIndex > 0;
+    $("[data-next-question]").hidden = drawingMode && questionIndex === 0;
+    $("[data-t='answer-own-words']").textContent = drawingMode
+      ? "Tell it like part of your story. One sentence is enough."
+      : t("answer-own-words");
     if (drawingMode) {
       $("[data-t='yu-asks']").textContent = "LENS ASKS · YOU CREATE";
       $("[data-t='bard-yu-badge']").textContent = "LENS";
@@ -930,8 +934,7 @@
     $("[data-question-number]").textContent = String(questionIndex + 1);
     $("[data-question-total]").textContent = String(questionTotal);
     $("[data-story-part]").hidden = !drawingMode;
-    const drawnStory = drawingMode && $("[name='drawing-shape']:checked")?.value === "panels";
-    if (drawingMode) $("[data-story-part]").textContent = drawnStory && questionIndex === 0 ? "YOUR STORY" : drawingStoryParts[questionIndex];
+    if (drawingMode) $("[data-story-part]").textContent = drawingStoryParts[questionIndex];
     const reflection = drawingMode ? String(artworkGuide?.reflections?.[questionIndex] || "") : "";
     $("[data-coach-reflection]").hidden = !reflection;
     $("[data-coach-reflection]").textContent = reflection;
@@ -943,7 +946,7 @@
       film: ["电影的第一个镜头里，观众看见什么？", "这个场景里最重要的动作或声音是什么？", "镜头结束时，什么已经和开始时不同？"]
     };
     const profile = collectChineseCreativeProfile();
-    $("[data-question]").textContent = profile ? chineseQuestions[profile.format][Math.min(questionIndex, 2)] : (drawnStory && questionIndex === 0 ? "What happens from the first part of your drawing to the last?" : drawingMode ? (artworkGuide?.questions?.[questionIndex] || drawingQuestions()[questionIndex]) : copy[locale].questions[Math.min(questionIndex, 2)]);
+    $("[data-question]").textContent = profile ? chineseQuestions[profile.format][Math.min(questionIndex, 2)] : drawingMode ? (artworkGuide?.questions?.[questionIndex] || drawingQuestions()[questionIndex]) : copy[locale].questions[Math.min(questionIndex, 2)];
     $("[data-next-question] span").textContent = questionIndex === questionTotal - 1 ? t("see-page") : t("next-question");
     $("[data-answer]").value = answers[questionIndex] || "";
     $("[data-question-error]").textContent = "";
@@ -1086,6 +1089,7 @@
       dataUrl: selectedArtworkData,
       mediaUrl: selectedArtwork?.mediaUrl || "",
       name: selectedArtwork?.name || "Story reference",
+      privateOnly: Boolean(selectedArtwork?.privateOnly),
       personalPhoto: Boolean(selectedArtwork?.personalPhoto),
       personalPhotoConsentId: selectedArtwork?.personalPhotoConsentId || "",
       projectId: savedProjectId || "",
@@ -1513,9 +1517,20 @@
     }
     showStage("result");
     renderDirectOriginalCopy();
+    if (isDrawingGuideMode()) {
+      $("[data-t='magic-ready']").textContent = answers.filter(Boolean).length === drawingStoryParts.length
+        ? "YOUR STORY IS READY"
+        : "YOUR FIRST STORY PAGE IS READY";
+      const bookLink = $("[data-first-page-preview]");
+      bookLink.href = "photos-to-ebook?locale=en&from=story";
+      $("span", bookLink).textContent = "Make my ebook";
+    }
+    $("[data-continue-drawing-story]").hidden = !isDrawingGuideMode() || answers.filter(Boolean).length !== 1;
     $("[data-review-drawing-story]").hidden = !isDrawingGuideMode();
     $("[data-play-story-page]").hidden = !isDrawingGuideMode();
-    $("[data-review-drawing-story]").textContent = window.StoriesLensStaticPreview ? "Check my writing →" : "Ask Lens for writing suggestions →";
+    $("[data-review-drawing-story]").textContent = selectedArtwork?.privateOnly || window.StoriesLensStaticPreview
+      ? "Check my words →"
+      : "Ask Lens for writing suggestions →";
     window.StoriesLensAnalytics?.track("first_story_page_created", {
       language: $("[data-language]").value,
       hasArtwork: Boolean(selectedArtwork),
@@ -1524,7 +1539,7 @@
     recordLearningProgress(draft);
     queueProjectSave(draft);
     const accountLink = $("[data-save-account]");
-    accountLink.hidden = Boolean(window.StoriesLensStaticPreview);
+    accountLink.hidden = Boolean(window.StoriesLensStaticPreview || selectedArtwork?.privateOnly);
     if (!accountLink.hidden) platform.getSession().then((session) => {
       accountLink.querySelector("span").textContent = session.authenticated ? "Open My Stories · continue later" : "Sign in to save · continue later";
     }).catch(() => {});
@@ -1791,6 +1806,21 @@
     }
     answers[questionIndex] = answer;
     buildFirstPage();
+  });
+
+  $("[data-continue-drawing-story]").addEventListener("click", () => {
+    if (!isDrawingGuideMode() || answers.filter(Boolean).length !== 1) return;
+    const firstPage = $("[data-story-draft]").value.trim();
+    if (!firstPage) return;
+    if (window.StoriesLensSafety && !window.StoriesLensSafety.check(firstPage).safe) {
+      toast(window.StoriesLensSafety.message, true);
+      return;
+    }
+    answers[0] = firstPage;
+    questionIndex = 1;
+    renderQuestion();
+    showStage("coach");
+    $("[data-answer]").focus();
   });
 
   $("[data-previous-question]").addEventListener("click", () => {

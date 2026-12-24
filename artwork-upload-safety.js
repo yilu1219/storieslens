@@ -132,18 +132,30 @@
   }
 
   async function reviewSanitizedArtwork(dataUrl) {
-    const response = await fetch("/api/review-artwork", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ imageDataUrl: dataUrl, metadataRemoved: true })
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok || !result.approved) {
-      const error = new Error(result.reasonCode || "review_unavailable");
-      error.reasonCode = result.reasonCode || "review_unavailable";
-      throw error;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 25000);
+    try {
+      const response = await fetch("/api/review-artwork", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageDataUrl: dataUrl, metadataRemoved: true }),
+        signal: controller.signal
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.approved) {
+        const error = new Error(result.reasonCode || "review_unavailable");
+        error.reasonCode = result.reasonCode || "review_unavailable";
+        throw error;
+      }
+      return result;
+    } catch (error) {
+      if (error.reasonCode) throw error;
+      const unavailable = new Error("review_unavailable");
+      unavailable.reasonCode = "review_unavailable";
+      throw unavailable;
+    } finally {
+      window.clearTimeout(timeout);
     }
-    return result;
   }
 
   async function processArtwork(file) {

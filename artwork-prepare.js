@@ -541,8 +541,23 @@
     if (cover) pages.push({ kind: "contents" });
     if (includeAuthor) pages.push({ kind: "author" });
     main.forEach((photo) => pages.push({ kind: "photo", photoId: photo.id }));
-    main.forEach((photo) => pages.push({ kind: "manuscript", photoId: photo.id }));
+    main.filter((photo) => photo.originalAtBack !== false).forEach((photo) => pages.push({ kind: "manuscript", photoId: photo.id }));
     manuscript.forEach((photo) => pages.push({ kind: "manuscript", photoId: photo.id }));
+    return pages;
+  }
+
+  function splitStoryPages(value, maxLength = 350) {
+    const text = String(value || "").trim();
+    const pages = [];
+    for (let start = 0; start < text.length;) {
+      let end = Math.min(start + maxLength, text.length);
+      if (end < text.length) {
+        const breakAt = text.lastIndexOf(" ", end);
+        if (breakAt > start + maxLength / 2) end = breakAt + 1;
+      }
+      pages.push(text.slice(start, end));
+      start = end;
+    }
     return pages;
   }
 
@@ -3639,6 +3654,7 @@
     storyArtSources,
     rgbaToPngDataUrl,
     splitScanPages,
+    splitStoryPages,
     typesetText
   };
 });

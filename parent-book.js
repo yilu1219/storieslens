@@ -681,6 +681,7 @@
     rebuildStamp: 0,
     noticeKey: "",
     announcePrepare: false,
+    privateStory: false,
     avatar: { originalDataUrl: "", illustratedDataUrl: "", mode: "", under18: true, consent: null },
     readingApproval: null,
     yuOffer: null
@@ -847,7 +848,7 @@
     else [...authorHomes].reverse().forEach(({ node, parent, next }) => parent.insertBefore(node, next));
     if (els.authorName) els.authorName.autocomplete = english ? "nickname" : "name";
     if (els.guidedBook) els.guidedBook.hidden = !english || !state.photos.length;
-    if (els.priceBox) els.priceBox.hidden = english && !state.photos.length && !state.entitlement.paid;
+    if (els.priceBox) els.priceBox.hidden = state.privateStory || (english && !state.photos.length && !state.entitlement.paid);
     document.querySelectorAll("[data-book-details], [data-book-edit], [data-book-assistant], [data-suggest-card], [data-film-extras], [data-print-options], [data-family-share-section]").forEach((details) => {
       details.open = !english;
     });
@@ -888,6 +889,12 @@
     document.querySelectorAll("[data-i18n]").forEach((node) => {
       node.textContent = t(node.dataset.i18n);
     });
+    if (state.privateStory) {
+      const previewNote = document.querySelector('[data-i18n="preview-pdf-note"]');
+      if (previewNote) previewNote.textContent = english
+        ? "This watermarked preview stays on this device. Online checkout is paused until artwork safety review is available."
+        : "这份带水印预览仅保存在本机。作品安全审核恢复前，在线付款暂不可用。";
+    }
     updateAiMovieEstimate();
     els.title.placeholder = t("title-placeholder");
     els.childName.placeholder = t("name-placeholder");
@@ -1436,7 +1443,7 @@
     for (const page of pages) previewPages.push(await watermarkPage(page));
     state.pages = pages;
     state.previewPages = previewPages;
-    if (els.familyShareSection) els.familyShareSection.hidden = false;
+    if (els.familyShareSection) els.familyShareSection.hidden = state.privateStory;
     state.pageKinds = kinds;
     state.pageIndex = Math.min(state.pageIndex, pages.length - 1);
     const proofAt = storyProofIndex();
@@ -1448,8 +1455,8 @@
     renderPreview();
     renderBookEditor();
     els.previewCard.hidden = false;
-    if (els.bookAssistant) els.bookAssistant.hidden = false;
-    if (els.priceBox) els.priceBox.hidden = false;
+    if (els.bookAssistant) els.bookAssistant.hidden = state.privateStory;
+    if (els.priceBox) els.priceBox.hidden = state.privateStory;
     renderGuided();
     startSuggestions();
     showReadingCheck();
@@ -1458,6 +1465,7 @@
     if (state.locale === "en" && guided.stage !== "book") pageProof?.hideBanner();
     else pageProof?.showProofreading();
     if (state.locale === "en" && guided.stage !== "book") setStatus("Read and confirm the words on each page.");
+    else if (state.privateStory) setStatus("Your full watermarked book is ready to preview and download on this device.");
     else if (state.announcePrepare && proofAt >= 0) setStatus(t("assistant-proof-alert"));
     else if (state.noticeKey === "polish-fallback") setStatus(t("polish-fallback"));
     else setStatus(state.announcePrepare ? (prepareNotice() || t("ready")) : t("ready"));
@@ -1651,7 +1659,7 @@
     els.guidedReview.hidden = guided.stage !== "review";
     els.guidedAuthor.hidden = guided.stage !== "author";
     els.guidedPages.hidden = guided.stage !== "book";
-    if (els.priceBox && !state.entitlement.paid) els.priceBox.hidden = guided.stage !== "book";
+    if (els.priceBox && !state.entitlement.paid) els.priceBox.hidden = state.privateStory || guided.stage !== "book";
     if (guided.stage === "review") {
       if (!photos.length) {
         els.guidedStep.textContent = "REVIEW YOUR STORY";
@@ -1671,7 +1679,9 @@
       }
       els.guidedStep.textContent = `STEP 1 OF 3 · PAGE ${guided.index + 1} OF ${photos.length}`;
       els.guidedTitle.textContent = "Read and confirm this page";
-      els.guidedHelp.textContent = photo.textStatus === "unavailable" || photo.textStatus === "uncertain"
+      els.guidedHelp.textContent = photo.extractEngine === "creator"
+        ? "These are the creator's own words. Read them and confirm or edit this page."
+        : photo.textStatus === "unavailable" || photo.textStatus === "uncertain"
         ? "The writing could not be read reliably. Type the words you see, or choose picture only. The original scan stays in the book."
         : "Yu found these words. Read or listen, then keep them or save your own edit.";
       els.guidedText.disabled = false;
@@ -2069,6 +2079,7 @@
   }
 
   async function askYuToReview() {
+    if (state.privateStory) return setStatus("Online suggestions are paused while this drawing stays on your device.", true);
     const review = window.StoriesLensFamilyBookReview;
     const book = readingBook();
     const request = review.yuMentorReviewRequest(book);
@@ -2229,8 +2240,8 @@
       els.payNote.hidden = false;
     }
     const configured = state.pricing?.checkoutConfigured === true;
-    if (els.buyDigital) els.buyDigital.disabled = !configured;
-    if (els.buyPrint) els.buyPrint.disabled = !configured;
+    if (els.buyDigital) els.buyDigital.disabled = !configured || state.privateStory;
+    if (els.buyPrint) els.buyPrint.disabled = !configured || state.privateStory;
     await refreshEntitlement();
   }
 
@@ -2282,6 +2293,7 @@
   }
 
   async function startCheckout(offerId) {
+    if (state.privateStory) return setStatus("This drawing stays on this device until safety review is available.", true);
     const isPrint = offerId === "print";
     const selectedOffer = isPrint ? selectedPrintOfferId() : offerId;
     if (!state.pages.length) return setStatus(t("need-photos"), true);
@@ -2672,7 +2684,7 @@
     try {
       let blob;
       try {
-        blob = await requestFilmFromServer();
+        blob = state.privateStory ? await recordFilmClient() : await requestFilmFromServer();
       } catch (_error) {
         blob = await recordFilmClient();
       }
@@ -2745,6 +2757,7 @@
   }
 
   async function makeAiMovie() {
+    if (state.privateStory) return setStatus("AI film is paused until this drawing passes the private safety review.", true);
     if (state.locale === "en" && !guidedReady()) return setStatus("Confirm every story page before making a film.", true);
     if (!els.aiMovieConsent?.checked) return setStatus(t("ai-movie-need-consent"), true);
     const scenes = aiMovieScenes();
@@ -2910,7 +2923,7 @@
   const FAMILY_SHARE_KEY = "storieslens_family_preview_share";
 
   function showFamilyShare() {
-    if (els.familyShareSection) els.familyShareSection.hidden = !state.pages.length && !familyShare;
+    if (els.familyShareSection) els.familyShareSection.hidden = state.privateStory || (!state.pages.length && !familyShare);
     if (!els.familyShareResult) return;
     els.familyShareResult.hidden = !familyShare;
     if (!familyShare) return;
@@ -2921,6 +2934,7 @@
   }
 
   async function createFamilyShare() {
+    if (state.privateStory) return setStatus("Sharing is paused until this drawing passes the private safety review.", true);
     if (state.locale === "en" && !guidedReady()) return setStatus("Confirm every story page before sharing.", true);
     if (!els.familyShareConsent.checked) return setStatus(t("family-share-required"), true);
     if (!state.previewPages.length || familyShare) return;
@@ -2991,6 +3005,7 @@
     window.speechSynthesis.speak(utterance);
   });
   els.guidedCheck?.addEventListener("click", () => {
+    if (state.privateStory) return void (els.guidedFeedback.textContent = "Online suggestions are paused while this drawing stays on your device.");
     const photo = guidedPhotos()[guided.index];
     if (!photo) return;
     const checkedPhotoId = photo.id;
@@ -3106,7 +3121,7 @@
       pageProof?.showProofreading();
     },
     text: shownPhotoText,
-    illustrate: (photo) => prepareApi().requestBookIllustration(photo.scanDataUrl || photo.marksDataUrl || "", shownPhotoText(photo)),
+    illustrate: (photo) => state.privateStory ? Promise.reject(new Error("private_story")) : prepareApi().requestBookIllustration(photo.scanDataUrl || photo.marksDataUrl || "", shownPhotoText(photo)),
     commit: commitAssistantPhoto,
     label: assistantLabel,
     shareLabel: (share) => t("assistant-share", { n: Math.round(Number(share) * 100) }),
@@ -3297,6 +3312,75 @@
     button.addEventListener("click", () => applyLocale(button.dataset.locale));
   });
 
+  async function importStoryFromDrawing() {
+    if (new URLSearchParams(location.search).get("from") !== "story") return;
+    try {
+      const work = JSON.parse(localStorage.getItem("storieslens_student_visual_write") || "null");
+      const setup = JSON.parse(localStorage.getItem("storieslens_creator_setup") || "null");
+      const spark = await window.StoriesLensSparkHandoff?.load();
+      if (setup?.origin !== "work" || spark?.purpose !== "story-reference" || spark.personalPhoto || !/^data:image\/(?:webp|png|jpeg);base64,/i.test(spark.dataUrl || "") || !work?.draft?.trim()) {
+        setStatus("The story or drawing is no longer on this device. Return to your first page and try again.", true);
+        return;
+      }
+      const parts = prepareApi().splitStoryPages(work.draft);
+      if (parts.length > 20) {
+        setStatus("This story needs more than 20 pages. Shorten it in Story Studio, then return here.", true);
+        return;
+      }
+      let storyArtDataUrl = spark.dataUrl;
+      try {
+        const pixels = await pixelsFromDataUrl(spark.dataUrl);
+        const scanned = prepareApi().scanArtwork(pixels.rgba, pixels.width, pixels.height);
+        if (scanned.isolated && scanned.rgba) storyArtDataUrl = pngFromRgba(scanned.rgba, scanned.width, scanned.height);
+      } catch (_error) { /* Keep the original drawing when the local scan cannot be isolated. */ }
+      state.privateStory = spark.privateOnly !== false;
+      if (state.privateStory) {
+        const previewNote = document.querySelector('[data-i18n="preview-pdf-note"]');
+        if (previewNote) previewNote.textContent = "This watermarked preview stays on this device. Online checkout is paused until artwork safety review is available.";
+      }
+      state.photos = parts.map((text, index) => ({
+        id: newPhotoId(index),
+        dataUrl: storyArtDataUrl,
+        originalDataUrl: spark.dataUrl,
+        scanDataUrl: storyArtDataUrl,
+        marksDataUrl: storyArtDataUrl,
+        scanIsolated: true,
+        artworks: [],
+        lines: [],
+        text,
+        textStatus: "parent",
+        textEdited: true,
+        layoutTextShare: 0.48,
+        name: spark.name || "Original drawing",
+        manuscript: false,
+        originalAtBack: index === 0,
+        extractEngine: "creator"
+      }));
+      state.coverId = state.photos[0].id;
+      state.coverStyle = "rebuilt";
+      state.interiorStyle = "original";
+      els.title.value = String(work.storyTitle || "My Drawing's Story").slice(0, 80);
+      els.authorName.value = String(work.creatorName || setup.displayName || "Young Artist").slice(0, 40);
+      guided.stage = "review";
+      guided.index = 0;
+      if (state.privateStory) {
+        [els.bookAssistant, els.readingYu, els.guidedCheck, els.aiMovieCreate?.closest(".card"), els.familyShareSection, document.querySelector("[data-official-path]")].forEach((node) => { if (node) node.hidden = true; });
+        if (els.guidedFilm) els.guidedFilm.textContent = "Make a private short film";
+        const guidedAiNote = document.querySelector(".guided-ai-note");
+        if (guidedAiNote) guidedAiNote.hidden = true;
+      }
+      saveMeta();
+      renderThumbs();
+      await rebuildBook();
+      setStatus(state.privateStory
+        ? "Your full book is ready to review on this device. Online AI and sharing wait for a successful safety check."
+        : "Your drawing and words are in the book. Confirm each page, then download the preview PDF.");
+      els.previewCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (_error) {
+      setStatus("This story could not be opened. Your original work is still in Story Studio.", true);
+    }
+  }
+
   loadMeta();
   try { familyShare = JSON.parse(localStorage.getItem(FAMILY_SHARE_KEY) || "null"); } catch (_error) {}
   showFamilyShare();
@@ -3311,4 +3395,5 @@
   renderIntroTemplates();
   void refreshPricing();
   void refreshAiMovieOptions();
+  void importStoryFromDrawing();
 })();

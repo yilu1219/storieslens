@@ -44,6 +44,7 @@ async function classifyArtworkWithOpenRouter(imageDataUrl, apiKey) {
   const baseUrl = (process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1").replace(/\/+$/, "");
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
+    signal: AbortSignal.timeout(10000),
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
@@ -117,6 +118,7 @@ async function reviewArtworkImage(imageDataUrl) {
     if (openAiKey) {
       const response = await fetch("https://api.openai.com/v1/responses", {
         method: "POST",
+        signal: AbortSignal.timeout(10000),
         headers: {
           Authorization: `Bearer ${openAiKey}`,
           "Content-Type": "application/json"

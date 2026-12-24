@@ -35,7 +35,7 @@ test("all phone-photo entry points inherit automatic HEIC fallback and fresh PWA
   assert.match(browserSafety, /processArtworkLocalOnly/);
   assert.match(browserSafety, /image\/avif/);
   assert.match(serviceWorker, /storieslens-pwa-v\d+-/);
-  assert.match(serviceWorker, /artwork-upload-safety\.js\?v=20260922-mobile-heic-1/);
+  assert.match(serviceWorker, /artwork-upload-safety\.js\?v=20261113-story-flow-1/);
 
   for (const filename of ["app.html", "chinese-studio.html", "start.html", "classroom-archive.html", "movie-studio.html", "solo-delight-preview.html"]) {
     const html = fs.readFileSync(path.join(__dirname, "..", filename), "utf8");

@@ -82,6 +82,20 @@ test("parent book PDF accepts image data URLs and rejects an empty book", async 
   await assert.rejects(() => buildParentBookPdf({ pages: [] }), /pages_required/);
 });
 
+test("a drawing story keeps every word and one original drawing at the back", () => {
+  const prepare = require("../artwork-prepare");
+  const draft = "The little bird opens a door. ".repeat(45).trim();
+  const parts = prepare.splitStoryPages(draft);
+  assert(parts.length > 1);
+  assert.equal(parts.join(""), draft);
+  assert(parts.every((part) => part.length <= 350));
+  const photos = parts.map((text, index) => ({ id: `page-${index}`, text, originalAtBack: index === 0 }));
+  const plan = prepare.planBookPages({ photos, coverId: "page-0", includeAuthor: true });
+  assert.equal(plan.filter((item) => item.kind === "photo").length, parts.length);
+  assert.equal(plan.filter((item) => item.kind === "manuscript").length, 1);
+  assert.equal(plan.at(-1).photoId, "page-0");
+});
+
 test("parent book safety allows artwork and personal photos, and never blocks not_artwork", () => {
   assert.equal(inspectParentBookUpload({ filename: "sunset-drawing.jpg", reasonCode: "not_artwork" }).blocked, false);
   assert.equal(inspectParentBookUpload({ filename: "family-photo.jpg", reasonCode: "real_person" }).blocked, false);
@@ -313,9 +327,9 @@ test("artwork upload is labeled after the signature, and the preview can be edit
   const suggestAt = html.indexOf("data-suggest-card");
   assert.ok(previewAt > 0 && previewAt < editAt && editAt < suggestAt);
   assert.match(html.slice(previewAt, suggestAt), /data-book-edit-fields/);
-  assert.match(html, /parent-book\.js\?v=20261224-vidu/);
+  assert.match(html, /parent-book\.js\?v=20261113-story-flow-1/);
   assert.match(html, /parent-book\.css\?v=20261217-guided-book/);
-  assert.match(html, /artwork-prepare\.js\?v=20261113-scan-sheet/);
+  assert.match(html, /artwork-prepare\.js\?v=20261113-story-flow-1/);
   assert.match(html, /preview-watermark\.js\?v=20261112-proof-ebook/);
   assert.match(html, /data-book-assistant/);
   assert.match(html, /data-assist-proof/);

@@ -1,4 +1,4 @@
-const STORY_STEPS = ["character", "setting", "event", "turn", "ending"];
+const STORY_STEPS = ["character", "setting", "firstProblem", "secondProblem", "solution"];
 const AGE_BANDS = new Set(["5-6", "7-8", "9-12", "13-17", "18+"]);
 
 function ageGuidance(value) {

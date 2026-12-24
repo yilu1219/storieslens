@@ -10,15 +10,15 @@ test("age bands change question difficulty without accepting arbitrary prompt te
 });
 
 test("drawing guidance covers five story steps and rejects incomplete model output", () => {
-  assert.deepEqual(STORY_STEPS, ["character", "setting", "event", "turn", "ending"]);
+  assert.deepEqual(STORY_STEPS, ["character", "setting", "firstProblem", "secondProblem", "solution"]);
   const guide = {
     observation: "I see several small panels and a title. I might be wrong.",
     questions: [
-      "Who is the character in the first panel?",
+      "Who is the character, and what do they want?",
       "Where does this story begin?",
-      "What changes in the next panel?",
-      "What does the character decide to do?",
-      "How does your story end?"
+      "What first gets in their way?",
+      "What makes that problem harder?",
+      "How does the character solve it?"
     ]
   };
   assert.deepEqual(normalizeArtworkStoryGuide(guide), guide);
