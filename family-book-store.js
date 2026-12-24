@@ -7,6 +7,7 @@ const { stripeObjectId } = require("./family-book-payments");
 
 const MAX_PAGES = 24;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_BOOK_BYTES = 25 * 1024 * 1024;
 const SHARE_TTL_MS = 60 * 24 * 60 * 60 * 1000;
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -62,6 +63,8 @@ function createFamilyBookStore({ root } = {}) {
     const mimeType = match[1].toLowerCase() === "image/jpg" ? "image/jpeg" : match[1].toLowerCase();
     const buffer = Buffer.from(match[2].replace(/\s+/g, ""), "base64");
     if (!buffer.length || buffer.length > MAX_IMAGE_BYTES) return null;
+    if (mimeType === "image/png" && (buffer.length < 8 || buffer.toString("hex", 0, 8) !== "89504e470d0a1a0a")) return null;
+    if (mimeType === "image/jpeg" && (buffer.length < 3 || buffer[0] !== 0xff || buffer[1] !== 0xd8 || buffer[2] !== 0xff)) return null;
     return { mimeType, buffer };
   }
 
@@ -241,6 +244,24 @@ function createFamilyBookStore({ root } = {}) {
         throw Object.assign(new Error("shipping_required"), { statusCode: 400, reasonCode: "shipping_required" });
       }
     }
+    let snapshot = null;
+    if (bookSnapshot) {
+      const pages = Array.isArray(bookSnapshot.pages) ? bookSnapshot.pages : [];
+      if (!pages.length || pages.length > MAX_PAGES) throw Object.assign(new Error("invalid_book_snapshot"), { statusCode: 400 });
+      const inspection = inspectParentBookRequest({ title: bookSnapshot.title, childName: bookSnapshot.authorName || bookSnapshot.childName, pages });
+      if (inspection.blocked) throw Object.assign(new Error(inspection.reasonCode), { statusCode: 422, reasonCode: inspection.reasonCode });
+      const images = pages.map((page) => parseDataUrl(page.imageDataUrl));
+      if (images.some((image) => !image) || images.reduce((total, image) => total + image.buffer.length, 0) > MAX_BOOK_BYTES) {
+        throw Object.assign(new Error("invalid_book_snapshot"), { statusCode: 400 });
+      }
+      snapshot = {
+        title: String(bookSnapshot.title || "").trim().slice(0, 80),
+        authorName: String(bookSnapshot.authorName || "").trim().slice(0, 80),
+        childName: String(bookSnapshot.childName || "").trim().slice(0, 40),
+        language: bookSnapshot.language === "en" ? "en" : "zh",
+        images
+      };
+    }
     ensure();
     const id = crypto.randomUUID();
     const grantToken = crypto.randomBytes(24).toString("hex");
@@ -277,8 +298,17 @@ function createFamilyBookStore({ root } = {}) {
       paidAt: "",
       stripeSessionId: "",
       fulfillment: offer.kind === "print" ? "manual_first_batch" : "digital_download",
-      bookSnapshot: bookSnapshot || null
+      bookSnapshot: snapshot ? {
+        title: snapshot.title, authorName: snapshot.authorName, childName: snapshot.childName,
+        language: snapshot.language,
+        pages: snapshot.images.map((image, index) => ({ name: `page-${String(index + 1).padStart(2, "0")}.${image.mimeType === "image/png" ? "png" : "jpg"}`, mimeType: image.mimeType }))
+      } : null
     };
+    if (snapshot) {
+      const bookDir = path.join(ordersDir, id);
+      fs.mkdirSync(bookDir, { recursive: true, mode: 0o700 });
+      order.bookSnapshot.pages.forEach((page, index) => fs.writeFileSync(path.join(bookDir, page.name), snapshot.images[index].buffer, { mode: 0o600 }));
+    }
     writeJson(path.join(ordersDir, `${id}.json`), order);
     const index = readIndex();
     index.orders[id] = { grantToken, offerId: offer.id, paid: false };
@@ -291,6 +321,24 @@ function createFamilyBookStore({ root } = {}) {
     const filePath = path.join(ordersDir, `${safe}.json`);
     if (!safe || !fs.existsSync(filePath)) return null;
     return JSON.parse(fs.readFileSync(filePath, "utf8"));
+  }
+
+  function getOrderBook(order) {
+    const snapshot = order?.bookSnapshot;
+    if (!snapshot?.pages?.length) return null;
+    return {
+      title: snapshot.title,
+      authorName: snapshot.authorName,
+      childName: snapshot.childName,
+      language: snapshot.language,
+      pages: snapshot.pages.map((page) => {
+        if (!/^page-\d{2}\.(?:png|jpg)$/.test(page.name) || !["image/png", "image/jpeg"].includes(page.mimeType)) throw new Error("invalid_book_snapshot");
+        const filePath = path.join(ordersDir, order.id, page.name);
+        if (!fs.existsSync(filePath)) throw Object.assign(new Error("The saved book for this paid order is no longer available."), { statusCode: 409, code: "book_unavailable" });
+        const buffer = fs.readFileSync(filePath);
+        return { imageDataUrl: `data:${page.mimeType};base64,${buffer.toString("base64")}` };
+      })
+    };
   }
 
   function saveOrder(order) {
@@ -378,8 +426,11 @@ function createFamilyBookStore({ root } = {}) {
   function getEntitlement({ orderId, grantToken, sessionId }) {
     const order = loadOrder(orderId);
     if (!order) return { paid: false, reason: "order_not_found" };
-    if (grantToken && grantToken !== order.grantToken) return { paid: false, reason: "invalid_grant" };
-    if (sessionId && order.stripeSessionId && order.stripeSessionId !== sessionId) return { paid: false, reason: "session_mismatch" };
+    if (grantToken) {
+      if (grantToken !== order.grantToken) return { paid: false, reason: "invalid_grant" };
+    } else if (sessionId) {
+      if (!order.stripeSessionId || order.stripeSessionId !== sessionId) return { paid: false, reason: "session_mismatch" };
+    } else return { paid: false, reason: "proof_required" };
     return {
       paid: order.paid === true,
       order: publicOrder(order),
@@ -428,6 +479,7 @@ function createFamilyBookStore({ root } = {}) {
     createOrder,
     createShare,
     getEntitlement,
+    getOrderBook,
     getShareByCode,
     getShareByToken,
     listShareIndex,

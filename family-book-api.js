@@ -19,27 +19,26 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
     fetchImpl
   }));
 
-  async function officialPdfForOrder(order, body) {
-    let pages = [];
-    if (order.shareToken) {
-      const share = books.getShareByToken(order.shareToken, { includePages: true });
-      if (!share?.pages?.length) {
-        throw Object.assign(new Error("The saved book for this paid order is no longer available."), { statusCode: 409, code: "book_unavailable" });
-      }
-      pages = share.pages;
-    } else {
-      pages = Array.isArray(body.pages) ? body.pages : [];
+  async function officialPdfForOrder(order) {
+    const savedBook = books.getOrderBook(order) || (order.shareToken && books.getShareByToken(order.shareToken, { includePages: true }));
+    if (!savedBook?.pages?.length) {
+      throw Object.assign(new Error("The saved book for this paid order is no longer available."), { statusCode: 409, code: "book_unavailable" });
     }
-    const inspection = inspectParentBookRequest({ title: body.title, pages });
+    const pages = savedBook.pages;
+    const title = savedBook.title;
+    const authorName = savedBook.authorName;
+    const childName = savedBook.childName;
+    const language = savedBook.language || order.locale;
+    const inspection = inspectParentBookRequest({ title, childName: authorName || childName, pages });
     if (inspection.blocked) {
       throw Object.assign(new Error("This photo cannot be used."), { statusCode: 422, reasonCode: inspection.reasonCode });
     }
     return buildParentBookPdf({
-      title: body.title || order.offerId,
-      childName: body.authorName || body.childName,
-      language: body.language || order.locale,
+      title: title || order.offerId,
+      childName: authorName || childName,
+      language,
       pages,
-      filenameHint: body.title
+      filenameHint: title
     });
   }
 
@@ -51,7 +50,7 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
     const pathName = requestUrl.pathname;
 
     if (pathName === "/api/family-book/pricing" && request.method === "GET") {
-      sendJson(response, 200, familyCheckoutStatus());
+      sendJson(response, 200, familyCheckoutStatus(env));
       return true;
     }
 
@@ -206,8 +205,8 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
     if (pathName === "/api/family-book/checkout" && request.method === "POST") {
       if (consumeRateLimit && !consumeRateLimit(request, response, { bucket: "family-book-checkout", limit: 12, windowMs: 60 * 60 * 1000 })) return true;
       try {
-        const body = await readJsonBody(request, 40_000);
-        const pricing = familyCheckoutStatus();
+        const body = await readJsonBody(request, 40_000_000);
+        const pricing = familyCheckoutStatus(env);
         if (body.adultConfirmed !== true) {
           sendJson(response, 400, { code: "adult_confirmation_required", error: "An adult must confirm this purchase. Children should not check out.", checkoutConfigured: pricing.checkoutConfigured, paid: false });
           return true;
@@ -228,15 +227,29 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
           });
           return true;
         }
+        const sharedBook = body.shareToken ? books.getShareByToken(body.shareToken, { includePages: true }) : null;
+        if (!body.bookSnapshot && !sharedBook?.pages?.length) {
+          sendJson(response, 400, { code: "book_required", error: "Save a book before checkout.", paid: false });
+          return true;
+        }
         const order = books.createOrder({
           offerId: offer.id,
           shareToken: body.shareToken,
           contact: body.contact,
           shipping: body.shipping,
           adultConfirmed: body.adultConfirmed,
+          bookSnapshot: body.bookSnapshot || (sharedBook && {
+            title: sharedBook.title,
+            authorName: sharedBook.authorName,
+            childName: sharedBook.childName,
+            language: sharedBook.language,
+            pages: sharedBook.pages
+          }),
           locale: body.locale
         });
         const session = await createFamilyCheckoutSession({
+          env,
+          fetchImpl,
           order,
           offer,
           successPath: body.returnPath || "/照片成为电子书",
@@ -245,7 +258,7 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
         books.attachStripeSession(order.id, session.id);
         sendJson(response, 201, { checkoutUrl: session.url, sessionId: session.id, orderId: order.id, checkoutConfigured: true, paid: false });
       } catch (error) {
-        sendJson(response, error.statusCode || 400, { code: error.code || error.reasonCode || "checkout_failed", error: error.message || "checkout_failed", paid: false, checkoutConfigured: familyCheckoutStatus().checkoutConfigured });
+        sendJson(response, error.statusCode || 400, { code: error.code || error.reasonCode || "checkout_failed", error: error.message || "checkout_failed", paid: false, checkoutConfigured: familyCheckoutStatus(env).checkoutConfigured });
       }
       return true;
     }
@@ -256,18 +269,18 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
       const grantToken = String(requestUrl.searchParams.get("grant") || "");
       const sessionId = claimed.sessionId;
       if (!orderId && !sessionId) {
-        sendJson(response, 200, { paid: false, claimedByPage: claimed.claimedByPage, reason: claimed.reason, checkoutConfigured: familyCheckoutStatus().checkoutConfigured });
+        sendJson(response, 200, { paid: false, claimedByPage: claimed.claimedByPage, reason: claimed.reason, checkoutConfigured: familyCheckoutStatus(env).checkoutConfigured });
         return true;
       }
       let entitlement = orderId ? books.getEntitlement({ orderId, grantToken, sessionId }) : { paid: false, reason: "order_required" };
       if (!entitlement.paid && sessionId) {
         try {
-          const session = await retrieveStripeCheckoutSession({ sessionId });
+          const session = await retrieveStripeCheckoutSession({ env, sessionId, fetchImpl });
           const matchedOrder = session.orderId ? books.getEntitlement({ orderId: session.orderId, sessionId: session.id }).order : null;
-          if (familyPaymentMatchesOrder(session, matchedOrder)) {
+          if (familyPaymentMatchesOrder(session, matchedOrder, env)) {
             books.attachStripeSession(session.orderId, session.id);
             entitlement = books.markOrderPaid(session.orderId, { sessionId: session.id, paymentIntentId: session.paymentIntentId })
-              ? books.getEntitlement({ orderId: session.orderId })
+              ? books.getEntitlement({ orderId: session.orderId, sessionId: session.id })
               : entitlement;
           }
         } catch (error) {
@@ -275,7 +288,7 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
             paid: false,
             claimedByPage: claimed.claimedByPage,
             reason: error.code || entitlement.reason || "unverified",
-            checkoutConfigured: familyCheckoutStatus().checkoutConfigured,
+            checkoutConfigured: familyCheckoutStatus(env).checkoutConfigured,
             error: error.statusCode === 503 ? undefined : error.message
           });
           return true;
@@ -286,7 +299,7 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
         claimedByPage: claimed.claimedByPage,
         reason: entitlement.paid ? "server_confirmed" : (entitlement.reason || claimed.reason),
         order: entitlement.order || null,
-        checkoutConfigured: familyCheckoutStatus().checkoutConfigured
+        checkoutConfigured: familyCheckoutStatus(env).checkoutConfigured
       });
       return true;
     }
@@ -314,7 +327,7 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
           });
           return true;
         }
-        const result = await officialPdfForOrder(order, body);
+        const result = await officialPdfForOrder(order);
         sendBinary(response, {
           buffer: result.buffer,
           contentType: "application/pdf",
@@ -359,14 +372,14 @@ function createFamilyBookApi({ store, sendJson, sendBinary, readJsonBody, consum
           return true;
         }
         const latest = books.loadOrder(order.id);
-        const result = await officialPdfForOrder(latest, body);
+        const result = await officialPdfForOrder(latest);
         await sendPaidBookPdf({
           env,
           fetchImpl,
           to: latest.deliveryEmail,
           filename: result.filename,
           pdfBuffer: result.buffer,
-          title: body.title || latest.offerId,
+          title: latest.bookSnapshot?.title || latest.offerId,
           orderId: latest.id,
           attempt: Number(latest.emailSendCount || 0) + 1
         });

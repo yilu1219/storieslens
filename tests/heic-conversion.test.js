@@ -41,7 +41,7 @@ test("all phone-photo entry points inherit automatic HEIC fallback and fresh PWA
     const html = fs.readFileSync(path.join(__dirname, "..", filename), "utf8");
     assert.match(html, /accept="[^"]*image\/\*/i, `${filename} should accept phone photo libraries`);
   }
-  assert.match(fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8"), /href="app\.html\?legacy=1&amp;locale=en&amp;output=book"/, "Homepage should route photo uploads to the existing story studio");
+  assert.match(fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8"), /href="photos-to-ebook\?locale=en"/, "Homepage should route book creation to the working A5 book maker");
 });
 
 test("family-book artwork accepts common camera and scanned image formats", () => {

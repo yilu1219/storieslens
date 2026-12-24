@@ -82,6 +82,8 @@ test("AI video status stays unconfigured without keys and never invents a Seedan
 
   const missingSafety = cocreateAiVideoStatus({ OPENROUTER_API_KEY: "sk-or-placeholder" });
   assert.equal(missingSafety.aiVideoConfigured, false);
+  const unconnected = cocreateAiVideoStatus({ SAFE_VIDEO_GENERATION_ENABLED: "true", CHINA_ARK_VIDEO_ENABLED: "true", CHINA_ARK_API_KEY: "test-key" });
+  assert.equal(unconnected.aiVideoConfigured, false, "credentials alone do not attach an AI clip generator");
 });
 
 test("a host can create a private film group and another person can join by token or short code", () => {

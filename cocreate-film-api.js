@@ -27,7 +27,7 @@ function createCocreateFilmApi({ store, sendJson, sendBinary, readJsonBody, cons
 
   async function handle(request, response, requestUrl) {
     const pathName = requestUrl.pathname;
-    const status = cocreateAiVideoStatus();
+    const status = cocreateAiVideoStatus(process.env, generateClip);
 
     if (pathName === "/api/cocreate-film/status" && request.method === "GET") {
       sendJson(response, 200, status);

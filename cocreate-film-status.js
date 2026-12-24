@@ -2,12 +2,12 @@ function hasSecret(value) {
   return Boolean(String(value || "").trim());
 }
 
-function cocreateAiVideoStatus(env = process.env) {
+function cocreateAiVideoStatus(env = process.env, generateClip) {
   const safetyEnabled = env.SAFE_VIDEO_GENERATION_ENABLED === "true";
   const openRouterReady = hasSecret(env.OPENROUTER_API_KEY);
   const chinaReady = env.CHINA_ARK_VIDEO_ENABLED === "true" && hasSecret(env.CHINA_ARK_API_KEY) && hasSecret(env.CHINA_ARK_VIDEO_MODEL || "doubao-seedance-2-0-mini-260615");
   const providerReady = openRouterReady || chinaReady;
-  const configured = safetyEnabled && providerReady;
+  const configured = safetyEnabled && providerReady && typeof generateClip === "function";
   return {
     aiVideoConfigured: configured,
     safetyEnabled,

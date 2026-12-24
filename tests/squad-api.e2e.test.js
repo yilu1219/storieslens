@@ -35,7 +35,7 @@ async function waitForServer(baseUrl, child) {
   throw new Error("Timed out waiting for the test server.");
 }
 
-test("private squad supports approval, shared contributions and credited assembly", { timeout: 20_000 }, async (t) => {
+test("private film squad supports approval, shared contributions and a final MP4", { timeout: 30_000 }, async (t) => {
   const dataDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "storieslens-squad-api-"));
   const port = 3149;
   const baseUrl = `http://127.0.0.1:${port}`;
@@ -85,7 +85,7 @@ test("private squad supports approval, shared contributions and credited assembl
     const memberCookie = await createAccount(invites.payload.codes[1], "Friend Parent");
     const created = await request(baseUrl, "/api/squads", {
       method: "POST", cookies: [ownerCookie],
-      body: { title: "The Lantern Team", displayName: "Mia", language: "en", outputType: "book", collaborationMode: "classroom", visualStyle: "storybook-watercolor", characterRules: "Leo has short black hair and carries a silver lantern.", ageGroup: "under18", guardianConfirmed: true }
+      body: { title: "The Lantern Team", displayName: "Mia", language: "en", outputType: "film", collaborationMode: "classroom", visualStyle: "storybook-watercolor", characterRules: "Leo has short black hair and carries a silver lantern.", ageGroup: "under18", guardianConfirmed: true }
     });
     assert.equal(created.response.status, 201);
     assert.equal(created.payload.squad.collaborationMode, "classroom");
@@ -229,16 +229,16 @@ test("private squad supports approval, shared contributions and credited assembl
 
     const visualAdded = await request(baseUrl, `/api/squads/${squadId}/cards/${card.id}/visual`, {
       method: "POST", cookies: [memberCookie],
-      body: { imageUrl: "/public/generated/leo-lantern-scene.png", characterCardIds: [pendingMember.id] }
+      body: { imageUrl: `/api/media/${mediaId}`, characterCardIds: [pendingMember.id] }
     });
     assert.equal(visualAdded.response.status, 200);
     assert.equal(visualAdded.payload.squad.cards[0].visualStatus, "pending");
-    assert.equal(visualAdded.payload.squad.cards[0].imageUrl, "/public/generated/leo-lantern-scene.png");
+    assert.equal(visualAdded.payload.squad.cards[0].imageUrl, `/api/media/${mediaId}`);
     assert.deepEqual(visualAdded.payload.squad.cards[0].characterCardIds, [pendingMember.id]);
 
     const ownerVisualReview = await request(baseUrl, `/api/squads/${squadId}`, { cookies: [ownerCookie] });
     assert.equal(ownerVisualReview.payload.squad.cards[0].visualStatus, "pending");
-    assert.equal(ownerVisualReview.payload.squad.cards[0].imageUrl, "/public/generated/leo-lantern-scene.png");
+    assert.equal(ownerVisualReview.payload.squad.cards[0].imageUrl, `/api/media/${mediaId}`);
 
     const approvedVisual = await request(baseUrl, `/api/squads/${squadId}/cards/${card.id}/approve`, {
       method: "POST", origin: true, cookies: [ownerCookie], body: {}
@@ -247,7 +247,7 @@ test("private squad supports approval, shared contributions and credited assembl
     assert.equal(approvedVisual.payload.squad.cards[0].visualStatus, "approved");
 
     const sharedVisual = await request(baseUrl, `/api/squads/${squadId}`, { cookies: [memberCookie] });
-    assert.equal(sharedVisual.payload.squad.cards[0].imageUrl, "/public/generated/leo-lantern-scene.png");
+    assert.equal(sharedVisual.payload.squad.cards[0].imageUrl, `/api/media/${mediaId}`);
     assert.equal(sharedVisual.payload.squad.visualAnchorReady, true);
     assert.equal(sharedVisual.payload.squad.visualAnchorImageUrl, "/public/generated/lantern-team-anchor.png");
     assert.equal(sharedVisual.payload.squad.visualStyle, "storybook-watercolor");
@@ -258,12 +258,32 @@ test("private squad supports approval, shared contributions and credited assembl
     });
     assert.equal(assembled.response.status, 201);
     assert.equal(assembled.payload.project.scenes[0].text, "Leo finds a silver feather beside the lantern.");
-    assert.equal(assembled.payload.project.scenes[0].imageUrl, "/public/generated/leo-lantern-scene.png");
+    assert.equal(assembled.payload.project.scenes[0].imageUrl, `/api/media/${mediaId}`);
+    assert.equal(assembled.payload.project.scenes[0].duration, 5);
+    assert.equal(assembled.payload.project.clientSnapshot.outputType, "film");
     assert.equal(assembled.payload.project.coverImageUrl, "/public/generated/lantern-team-anchor.png");
     assert.equal(assembled.payload.project.clientSnapshot.poster.presenter, "StoriesLens Presents");
     assert.equal(assembled.payload.project.clientSnapshot.poster.title, "The Lantern Film");
     assert.equal(assembled.payload.project.clientSnapshot.credits[0].authorName, "Leo");
     assert.equal(assembled.payload.project.clientSnapshot.credits[0].yuGuided, true);
+
+    const render = await request(baseUrl, "/api/render-jobs", {
+      method: "POST", cookies: [ownerCookie],
+      body: { projectId: assembled.payload.project.id, aspectRatio: "9:16", resolution: "720p" }
+    });
+    assert.equal(render.response.status, 201);
+    assert.equal(render.payload.renderJob.aspectRatio, "9:16");
+    let job = render.payload.renderJob;
+    for (let attempt = 0; attempt < 100 && job.status === "rendering"; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const polled = await request(baseUrl, `/api/render-jobs/${job.id}`, { cookies: [ownerCookie] });
+      assert.equal(polled.response.status, 200);
+      job = polled.payload.renderJob;
+    }
+    assert.equal(job.status, "completed", job.error);
+    const movie = await fetch(`${baseUrl}${job.outputUrl}`, { headers: { Cookie: ownerCookie } });
+    assert.equal(movie.status, 200);
+    assert.equal(Buffer.from(await movie.arrayBuffer()).subarray(4, 8).toString("ascii"), "ftyp");
   } catch (error) {
     error.message += `\nServer output:\n${output}`;
     throw error;

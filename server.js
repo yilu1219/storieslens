@@ -679,7 +679,6 @@ async function handleClassroomAuthorRecognition(request, response) {
 }
 
 const imageTasks = new Map();
-const videoJobs = new Map();
 
 function getConfigValue(...keys) {
   for (const key of keys) {
@@ -742,7 +741,9 @@ function getChinaVideoConfig(tier = "mini") {
   const premium = tier === "2.5";
   return {
     provider: "VOLCENGINE_ARK",
-    model: premium ? "doubao-seedance-2-5-260628" : "doubao-seedance-2-0-mini-260615",
+    model: premium
+      ? (process.env.CHINA_ARK_VIDEO_25_MODEL || "doubao-seedance-2-5-260628")
+      : (process.env.CHINA_ARK_VIDEO_MODEL || "doubao-seedance-2-0-mini-260615"),
     tier,
     creditsPerFiveSeconds: premium ? 3 : 1,
     duration: Number(process.env.VIDEO_DURATION || 5),
@@ -950,7 +951,6 @@ async function handleGenerateVideo(request, response) {
       requesterId,
       status: normalizeVideoStatus(upstreamData.status),
       pollingUrl: upstreamData.polling_url || `${submissionUrl}/${encodeURIComponent(upstreamData.id)}`,
-      sourceImageUrl: body.imageUrl,
       projectId: body.projectId || "",
       squadId: body.squadId || "",
       duration: payload.duration,
@@ -959,7 +959,7 @@ async function handleGenerateVideo(request, response) {
       createdAt: new Date().toISOString(),
       localVideoUrl: ""
     };
-    videoJobs.set(job.jobId, job);
+    handlePlatformApi.creditManager.saveVideoJob(job);
     sendJson(response, 202, {
       jobId: job.jobId,
       status: job.status,
@@ -1029,7 +1029,7 @@ async function downloadCompletedVideo(request, response, job, config, upstreamDa
   });
   const videoUrl = storedVideo.url;
   job.localVideoUrl = videoUrl;
-  videoJobs.set(job.jobId, job);
+  handlePlatformApi.creditManager.saveVideoJob(job);
   return videoUrl;
 }
 
@@ -1038,7 +1038,7 @@ async function handleGetVideoJob(request, response, jobId) {
     sendJson(response, 405, { error: "Method not allowed" });
     return;
   }
-  const job = videoJobs.get(String(jobId));
+  const job = handlePlatformApi.creditManager.videoJob(jobId);
   if (!job) {
     sendJson(response, 404, { error: "Video job not found. Please start it again." });
     return;
@@ -1048,6 +1048,7 @@ async function handleGetVideoJob(request, response, jobId) {
     return;
   }
   if (job.status === "failed") {
+    handlePlatformApi.creditManager.release(job.creditReservationId, "video-failed");
     sendJson(response, 200, { jobId: job.jobId, status: "failed", error: "The video could not be released. Please start a new scene." });
     return;
   }
@@ -1061,7 +1062,7 @@ async function handleGetVideoJob(request, response, jobId) {
     if (!upstreamResponse.ok) throw new Error(`Video status check failed with status ${upstreamResponse.status}`);
 
     job.status = normalizeVideoStatus(upstreamData.status);
-    videoJobs.set(job.jobId, job);
+    handlePlatformApi.creditManager.saveVideoJob(job);
     if (job.status === "completed") {
       const videoUrl = await downloadCompletedVideo(request, response, job, config, upstreamData);
       const settled = handlePlatformApi.creditManager.settle(job.creditReservationId, {
@@ -1081,6 +1082,8 @@ async function handleGetVideoJob(request, response, jobId) {
     if (["failed", "cancelled", "expired"].includes(job.status)) {
       console.error(`${config.provider || "OPENROUTER"} video job failed`, job.jobId, upstreamData.error || job.status);
       const released = handlePlatformApi.creditManager.release(job.creditReservationId, `video-${job.status}`);
+      job.status = "failed";
+      handlePlatformApi.creditManager.saveVideoJob(job);
       sendJson(response, 200, {
         jobId: job.jobId,
         status: "failed",
@@ -1097,8 +1100,8 @@ async function handleGetVideoJob(request, response, jobId) {
   } catch (error) {
     if (error.code === "VIDEO_OUTPUT_REVIEW_FAILED") {
       job.status = "failed";
-      videoJobs.set(job.jobId, job);
       const released = handlePlatformApi.creditManager.release(job.creditReservationId, "video-output-review-failed");
+      handlePlatformApi.creditManager.saveVideoJob(job);
       sendJson(response, 200, { jobId: job.jobId, status: "failed", error: "The video could not be released after safety review.", wallet: released.wallet || null });
       return;
     }

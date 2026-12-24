@@ -2311,6 +2311,13 @@
           adultConfirmed: els.adultConfirm?.checked === true,
           contact: contactPayload(),
           shipping: isPrint ? shippingPayload() : undefined,
+          bookSnapshot: {
+            title: bookTitle(),
+            authorName: authorName(),
+            childName: childName(),
+            language: state.locale,
+            pages: paidPagePayload()
+          },
           locale: state.locale,
           returnPath: publicBookPath(),
           cancelPath: publicBookPath()
@@ -2459,12 +2466,7 @@
         body: JSON.stringify({
           orderId: state.entitlement.orderId,
           grantToken: state.entitlement.grantToken,
-          email,
-          title: bookTitle(),
-          authorName: authorName(),
-          childName: childName(),
-          language: state.locale,
-          pages: paidPagePayload()
+          email
         })
       });
       const result = await response.json().catch(() => ({}));
@@ -2500,12 +2502,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           orderId: state.entitlement.orderId,
-          grantToken: state.entitlement.grantToken,
-          title: bookTitle(),
-          authorName: authorName(),
-          childName: childName(),
-          language: state.locale,
-          pages: paidPagePayload()
+          grantToken: state.entitlement.grantToken
         })
       });
       if (response.status === 402 || response.status === 401 || response.status === 403 || response.status === 409) {

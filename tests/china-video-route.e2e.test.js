@@ -102,7 +102,7 @@ test("a Mainland account uses Ark Seedance and saves the result in private regio
   const port = await freePort();
   const baseUrl = `http://127.0.0.1:${port}`;
   const accessKey = "StoriesLens-China-Video-E2E";
-  const child = spawn(process.execPath, ["server.js"], {
+  const serverOptions = {
     cwd: root,
     env: {
       ...process.env,
@@ -123,14 +123,16 @@ test("a Mainland account uses Ark Seedance and saves the result in private regio
       CHINA_ARK_API_KEY: "test-ark-key",
       CHINA_ARK_VIDEO_ENABLED: "true",
       CHINA_ARK_VIDEO_25_ENABLED: "true",
-      CHINA_ARK_VIDEO_MODEL: "doubao-seedance-2-0-mini-260615",
+      CHINA_ARK_VIDEO_MODEL: "approved-mini-test-model",
+      CHINA_ARK_VIDEO_25_MODEL: "approved-premium-test-model",
       CHINA_ARK_VIDEO_API_URL: `http://127.0.0.1:${provider.address().port}/contents/generations/tasks`,
       CHINA_ARK_VIDEO_COST_CNY_PER_SECOND: "0.10",
       CHINA_CNY_PER_USD: "7.20",
       MEDIA_VOLUME_REGIONS: "cn"
     },
     stdio: ["ignore", "pipe", "pipe"]
-  });
+  };
+  let child = spawn(process.execPath, ["server.js"], serverOptions);
   let output = "";
   child.stdout.on("data", (chunk) => { output += chunk; });
   child.stderr.on("data", (chunk) => { output += chunk; });
@@ -173,11 +175,18 @@ test("a Mainland account uses Ark Seedance and saves the result in private regio
     });
     assert.equal(started.response.status, 202);
     assert.equal(started.payload.jobId, "cgt-cn-test-1");
-    assert.equal(submittedPayload.model, "doubao-seedance-2-0-mini-260615");
+    assert.equal(submittedPayload.model, "approved-mini-test-model");
     assert.equal(submittedPayload.ratio, "9:16");
     assert.equal(submittedPayload.content[1].role, "first_frame");
     assert.equal(submittedPayload.generate_audio, false);
     assert.equal(submittedPayload.watermark, true);
+
+    child.kill("SIGTERM");
+    await new Promise((resolve) => child.once("exit", resolve));
+    child = spawn(process.execPath, ["server.js"], serverOptions);
+    child.stdout.on("data", (chunk) => { output += chunk; });
+    child.stderr.on("data", (chunk) => { output += chunk; });
+    await waitForServer(baseUrl, child);
 
     const completed = await jsonRequest(baseUrl, started.payload.pollUrl, { cookie: accountCookie });
     assert.equal(completed.response.status, 200);
@@ -195,7 +204,7 @@ test("a Mainland account uses Ark Seedance and saves the result in private regio
       body: { imageUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", prompt: "A child-safe paper bird flies.", videoTier: "2.5", model: "unapproved-client-model", duration: 5, resolution: "1080p", aspectRatio: "16:9" }
     });
     assert.equal(premium.response.status, 202);
-    assert.equal(submittedPayload.model, "doubao-seedance-2-5-260628");
+    assert.equal(submittedPayload.model, "approved-premium-test-model");
     assert.equal(submittedPayload.ratio, "9:16");
     assert.equal(submittedPayload.resolution, "720p");
     const premiumCompleted = await jsonRequest(baseUrl, premium.payload.pollUrl, { cookie: accountCookie });

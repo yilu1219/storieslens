@@ -82,7 +82,7 @@ assert(indexHtml.includes("Make your story a book or film."), "Homepage should n
 assert(!indexHtml.includes("You create. AI helps.") && !indexHtml.includes("Start with what you have. Make something extraordinary."), "Homepage hero should stay concise");
 assert(indexHtml.includes('assets/storybook-before-kiwi-v1.jpg') && indexHtml.includes('assets/storybook-after-kiwi-v1.jpg'), "Book choice should show authentic Kiwi before and after");
 assert(indexHtml.includes('assets/changkong-preview.jpg') && indexHtml.includes('https://www.youtube.com/watch?v=-ntFLezqfe8'), "Film choice should show the authorized Chang Kong film and its source");
-assert(indexHtml.includes('href="app.html?legacy=1&amp;locale=en&amp;output=book"') && indexHtml.includes('href="app.html?legacy=1&amp;locale=en&amp;output=film"'), "Solo book and film should lead into Yu's writing flow");
+assert(indexHtml.includes('href="photos-to-ebook?locale=en"') && indexHtml.includes('href="app.html?legacy=1&amp;locale=en&amp;output=film"'), "Solo book should open the A5 book maker while film enters the writing flow");
 assert(indexHtml.includes('href="start.html?mode=squad&amp;storyLang=en&amp;uiLang=en&amp;output=book"') && indexHtml.includes('href="start.html?mode=squad&amp;storyLang=en&amp;uiLang=en&amp;output=film"'), "Shared book and film should lead into their respective setup flows");
 assert(indexHtml.includes('href="teacher-book?locale=en"') && indexHtml.includes('href="https://lightyearstory.com/en"'), "Secondary paths should lead to the teacher ebook and Lightyear Story");
 assert(indexHtml.includes("bulletin board photos into an ebook"), "Teacher path should explain the class ebook with a concrete classroom example");
@@ -325,7 +325,7 @@ assert(ccssStandards.every((standard) => Array.isArray(standard.keywords)), "CCS
   'Begin with a drawing, a draft, or one idea. Make a book.',
   'Turn your story into scenes, on your own or with others.',
   'On My Own', 'With Others',
-  'href="app.html?legacy=1&amp;locale=en&amp;output=book"',
+  'href="photos-to-ebook?locale=en"',
   'href="app.html?legacy=1&amp;locale=en&amp;output=film"',
   'href="start.html?mode=squad&amp;storyLang=en&amp;uiLang=en&amp;output=film"',
   'href="start.html?mode=squad&amp;storyLang=en&amp;uiLang=en&amp;output=book"',

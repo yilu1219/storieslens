@@ -259,6 +259,7 @@ function createStore(root) {
     shares: [],
     orders: [],
     renderJobs: [],
+    videoGenerationJobs: [],
     notificationSubscriptions: [],
     productEvents: [],
     betaInviteRedemptions: [],
@@ -2447,7 +2448,7 @@ function createPlatformApi({ root, sendJson, readJsonBody, enforceTextSafety, en
           imageUrl: card.visualStatus === "approved" ? card.imageUrl : "",
           videoUrl: card.visualStatus === "approved" ? card.videoUrl : "",
           narrationMediaId: card.audioMediaId,
-          duration: 6
+          duration: storedSquad.outputType === "film" ? 5 : 6
         }, index));
         const project = normalizeProject({
           title: storedSquad.title,
@@ -3195,6 +3196,16 @@ function createPlatformApi({ root, sendJson, readJsonBody, enforceTextSafety, en
   };
 
   handlePlatformApi.creditManager = {
+    videoJob(jobId) {
+      return store.read().videoGenerationJobs.find((item) => item.jobId === String(jobId)) || null;
+    },
+    saveVideoJob(job) {
+      store.mutate((database) => {
+        const index = database.videoGenerationJobs.findIndex((item) => item.jobId === job.jobId);
+        if (index < 0) database.videoGenerationJobs.push(job);
+        else database.videoGenerationJobs[index] = job;
+      });
+    },
     requireAccount(request, response) {
       const { user } = sessionFor(request, response, { create: false });
       if (user?.kind !== "account") {

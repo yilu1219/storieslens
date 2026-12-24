@@ -739,7 +739,7 @@
         ${card.canEdit && lockedCharacters.length ? `<fieldset class="scene-cast-picker" data-scene-cast-picker><legend>${ui("Who appears in this scene?", "这一幕有谁？")}</legend><small>${ui("Choose only the characters who should appear.", "只勾选这一幕真正出现的人物。")}</small><div>${lockedCharacters.map((member) => `<label><input type="checkbox" data-scene-character value="${escapeHtml(member.id)}" ${(selectedCharacterIds.size ? selectedCharacterIds.has(member.id) : member.isViewer) ? "checked" : ""} /><img src="${escapeHtml(member.castReferenceImageUrl)}" alt="" /><span>${escapeHtml(member.castCharacterName || member.displayName)}</span></label>`).join("")}</div></fieldset>` : ""}
         <div class="card-actions">
           ${card.canEdit ? `<button class="visual-action" type="button" data-generate-card-image="${card.id}">${card.imageUrl ? ui("Regenerate illustration", "重绘插图") : ui("Create my illustration", "生成我的插图")}</button>` : ""}
-          ${card.canEdit && card.imageUrl ? `<button class="visual-action secondary" type="button" data-generate-card-video="${card.id}">${ui("Animate my scene", "生成我的短片")}</button>` : ""}
+          ${card.canEdit && card.imageUrl ? `<button class="visual-action secondary" type="button" data-generate-card-video="${card.id}">${ui("Animate my scene · 1 video credit", "生成 5 秒镜头 · 1 视频点数")}</button>` : ""}
           ${owner && (card.status === "pending" || card.visualStatus === "pending") ? `<button class="approve" type="button" data-approve-card="${card.id}">${ui("Approve & share", "批准并共享")}</button>` : ""}
         </div>
       </article>`;
@@ -936,7 +936,7 @@
           imageUrl: card.imageUrl,
           duration: 5,
           resolution: "720p",
-          aspectRatio: "16:9"
+          aspectRatio: "9:16"
         })
       });
       let job = started;
@@ -954,7 +954,7 @@
     } catch (error) {
       showNotice(error.status === 402 ? "你的视频额度不足。请在 My Stories 补充个人视频额度后继续；不会扣发起人的额度。" : error.message, true);
       button.disabled = false;
-      button.textContent = ui("Animate my scene", "生成我的短片");
+      button.textContent = ui("Animate my scene · 1 video credit", "生成 5 秒镜头 · 1 视频点数");
     }
   }
 
@@ -1379,7 +1379,7 @@
     output.hidden = false;
     output.textContent = ui("Preparing private final movie…", "正在准备完整电影……");
     try {
-      const result = await platform.api("/api/render-jobs", { method: "POST", body: JSON.stringify({ projectId: activeSquad.assembledProjectId, aspectRatio: "16:9", resolution: "720p" }) });
+      const result = await platform.api("/api/render-jobs", { method: "POST", body: JSON.stringify({ projectId: activeSquad.assembledProjectId, aspectRatio: "9:16", resolution: "720p" }) });
       if (result.renderJob.status === "awaiting_media") throw new Error(result.notice);
       await pollFinalMovie(result.renderJob.id, output);
     } catch (error) {

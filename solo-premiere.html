@@ -18,11 +18,11 @@
       <section data-premiere-content>
         <div class="hero"><div><span class="eyebrow">Your creative payoff</span><h1 data-title>My Original Story</h1><p>Written by <strong data-author>Creator</strong> · AI guided, the creator authored.</p></div><div class="formats"><button class="active" type="button" data-format="book">Illustrated Book</button><button type="button" data-format="film">Short Film</button></div></div>
         <div class="workspace">
-          <article class="book" data-book><h2 data-book-title>My Original Story</h2><span class="credit">Written by <span data-book-author>Creator</span></span><img data-book-image src="assets/storybook-portal-book.png" alt="Story illustration" /><div class="story" data-story-text></div><figure class="original-artwork" data-original-artwork hidden><img data-original-artwork-image alt="Original drawing by the creator" /><figcaption>Original drawing · kept for the back of your book</figcaption></figure></article>
+          <article class="book" data-book><h2 data-book-title>My Original Story</h2><span class="credit">Written by <span data-book-author>Creator</span></span><img data-book-image alt="Story illustration" hidden /><div class="story" data-story-text></div><figure class="original-artwork" data-original-artwork hidden><img data-original-artwork-image alt="Original drawing by the creator" /><figcaption>Original drawing · kept for the back of your book</figcaption></figure></article>
           <article class="film" data-film><div class="film-empty" data-film-empty><h2>Your film begins with your writing.</h2><p>Generate a scene image and video in the Studio. When it is ready, your creator credit and original story stay attached here.</p></div></article>
           <aside class="side">
             <section class="card"><h3>Your Story DNA</h3><div class="dna"><div><span>Inspiration</span><strong data-dna-inspiration>—</strong></div><div><span>My change</span><strong data-dna-change>—</strong></div><div><span>Originality shift</span><strong data-dna-shift>—</strong></div></div></section>
-            <section class="card"><h3>Creator record</h3><ul><li>Story text: written by the creator</li><li>Story Coach: questions and feedback</li><li>Visual: generated from the creator’s finished scene</li></ul></section>
+            <section class="card"><h3>Creator record</h3><ul><li>Story text: written by the creator</li><li>Story Coach: questions and feedback</li><li>Visual: no illustration selected yet</li></ul></section>
             <section class="card actions"><a class="primary" href="checkout.html?offer=story-pass">Keep this story · $19</a><button type="button" data-print>Print book preview</button><a href="solo-story?mode=solo&amp;from=start">Keep creating</a><p class="honest" data-first-page-note hidden>This is a preview of your first page. Keep building to make a full ebook.</p><p class="honest" data-payment-note>Adults may purchase directly. A guardian completes purchases for minors. One-time payment; no subscription.</p></section>
           </aside>
         </div>
@@ -68,7 +68,11 @@
         document.querySelector("[data-book-author]").textContent = author;
         document.querySelector("[data-story-text]").textContent = work.draft;
         const imageNode = document.querySelector("[data-book-image]");
-        if (image?.imageUrl) imageNode.src = image.imageUrl;
+        if (image?.imageUrl) {
+          imageNode.src = image.imageUrl;
+          imageNode.hidden = false;
+          document.querySelector(".side .card:nth-child(2) li:last-child").textContent = "Visual: chosen AI illustration";
+        }
         if (setup?.origin === "work" && window.StoriesLensSparkHandoff) {
           window.StoriesLensSparkHandoff.load().then((spark) => {
             if (!spark?.dataUrl || spark.purpose !== "story-reference" || spark.personalPhoto) return;
@@ -79,6 +83,7 @@
               if (visualRecord) visualRecord.textContent = "Visual: chosen AI illustration and the creator's original drawing";
             } else {
               imageNode.src = spark.dataUrl;
+              imageNode.hidden = false;
               imageNode.alt = "Original drawing by the creator";
               if (visualRecord) visualRecord.textContent = "Visual: original drawing by the creator";
             }

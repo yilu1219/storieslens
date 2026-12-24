@@ -416,6 +416,59 @@ test("orders require an adult, unpaid downloads stay locked, and only a server-s
   assert.equal(doc.getPageCount(), 1);
 });
 
+test("checkout saves the confirmed book and delivers those pages after payment without browser state", async () => {
+  const { store } = tempStore();
+  const env = {
+    NODE_ENV: "test",
+    PUBLIC_BASE_URL: "http://127.0.0.1:3352",
+    STRIPE_SECRET_KEY: "rk_test_family123",
+    STRIPE_LIVE_MODE: "false"
+  };
+  const api = createTestApi(store, {
+    env,
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({ id: "cs_test_savedbook123", url: "https://checkout.stripe.com/c/pay/cs_test_savedbook123", amount_total: 1990, currency: "cny", livemode: false })
+    })
+  });
+  const empty = await api.call("POST", "/api/family-book/checkout", {
+    offerId: "family-digital", adultConfirmed: true, contact: { email: "parent@example.com" }
+  });
+  assert.equal(empty.response.body.code, "book_required");
+  const checkout = await api.call("POST", "/api/family-book/checkout", {
+    offerId: "family-digital",
+    adultConfirmed: true,
+    contact: { email: "parent@example.com" },
+    bookSnapshot: { title: "My Original Book", authorName: "Mia", language: "en", pages: [{ imageDataUrl: pngDataUrl }, { imageDataUrl: pngDataUrl }] }
+  });
+  assert.equal(checkout.response.statusCode, 201);
+  const saved = store.loadOrder(checkout.response.body.orderId);
+  assert.equal(saved.bookSnapshot.pages.length, 2);
+  assert.equal(JSON.stringify(saved).includes("data:image/"), false);
+  const paid = store.markOrderPaid(saved.id, { sessionId: checkout.response.body.sessionId });
+  store.saveDeliveryEmail(paid.id, paid.grantToken, "parent@example.com");
+  const unproven = await api.call("GET", `/api/family-book/entitlement?order=${paid.id}`);
+  assert.equal(unproven.response.body.paid, false);
+  assert.equal(unproven.response.body.order, null);
+  const download = await api.call("POST", "/api/family-book/download", {
+    orderId: paid.id,
+    grantToken: paid.grantToken,
+    title: "Changed After Payment",
+    pages: [{ imageDataUrl: pngDataUrl }]
+  });
+  assert.equal(download.response.statusCode, 200);
+  const pdf = await PDFDocument.load(download.response.buffer);
+  assert.equal(pdf.getTitle(), "My Original Book");
+  assert.equal(pdf.getPageCount(), 2);
+
+  const share = store.createShare({ kind: "class", title: "Shared Book", pages: [{ imageDataUrl: pngDataUrl }] });
+  const sharedCheckout = await api.call("POST", "/api/family-book/checkout", {
+    offerId: "family-digital", adultConfirmed: true, contact: { email: "parent@example.com" }, shareToken: share.token
+  });
+  assert.equal(sharedCheckout.response.statusCode, 201);
+  assert.equal(store.loadOrder(sharedCheckout.response.body.orderId).bookSnapshot.pages.length, 1);
+});
+
 test("parent and teacher pages, share links, and homepage entries are wired with honest payment copy", () => {
   const server = read("server.js");
   const parentHtml = read("parent-book.html");
@@ -462,7 +515,7 @@ test("parent and teacher pages, share links, and homepage entries are wired with
   assert.match(shareJs, /family-print-hardcover/);
   assert.match(shareJs, /\/api\/family-book\/email/);
   assert.doesNotMatch(shareJs, /offerId === "family-print"/);
-  assert.match(index, /href="app\.html\?legacy=1&amp;locale=en&amp;output=book"/);
+  assert.match(index, /href="photos-to-ebook\?locale=en"/);
   assert.match(index, /href="teacher-book\?locale=en"/);
   assert.match(index, /<h2>Start My Story<\/h2>/);
   assert.match(homeJs, /homepage_audience_selected/);
