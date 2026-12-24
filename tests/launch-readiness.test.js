@@ -102,6 +102,18 @@ test("China video cannot appear ready while its provider cost is unknown", () =>
   assert(report.advisory.some((item) => item.id === "china-video" && !item.ready));
 });
 
+test("optional Vidu route stays unready until its key and current cost are set", () => {
+  const env = readyEnvironment();
+  env.VIDU_VIDEO_ENABLED = "true";
+  const storage = { cn: "cloud-private", us: "cloud-private", intl: "cloud-private" };
+  let report = evaluateLaunchReadiness({ root: path.resolve(__dirname, ".."), mediaStorageStatus: storage, env });
+  assert(report.advisory.some((item) => item.id === "vidu-video" && !item.ready));
+  env.VIDU_API_KEY = "server-only-vidu-key";
+  env.VIDU_VIDEO_COST_CNY_PER_SECOND = "0.5";
+  report = evaluateLaunchReadiness({ root: path.resolve(__dirname, ".."), mediaStorageStatus: storage, env });
+  assert(report.advisory.some((item) => item.id === "vidu-video" && item.ready));
+});
+
 test("OpenRouter can satisfy the external review gate when it is the configured vision provider", () => {
   const env = readyEnvironment();
   delete env.OPENAI_API_KEY;

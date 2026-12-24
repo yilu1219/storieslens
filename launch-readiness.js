@@ -1,5 +1,6 @@
 const fs = require("fs");
 const path = require("path");
+const { viduVideoConfigured } = require("./vidu-video");
 
 const VALID_REGIONS = ["cn", "us", "intl"];
 
@@ -77,6 +78,7 @@ function evaluateLaunchReadiness({ root, mediaStorageStatus = {}, renderWorkerRe
     gate("china-video", "China Ark Seedance video route", !allowedRegions.includes("cn") || (enabled(env.CHINA_ARK_VIDEO_ENABLED) && enabled(env.SAFE_VIDEO_GENERATION_ENABLED) && Boolean(env.CHINA_ARK_API_KEY && env.CHINA_ARK_VIDEO_MODEL) && Number(env.CHINA_ARK_VIDEO_COST_CNY_PER_SECOND) > 0), "Before offering video to Mainland accounts, activate an approved Ark Seedance model, record its current per-second cost, run a real low-value task, complete output-frame safety review and verify failure refunds.", "advisory"),
     gate("pdf-renderer", "A5 PDF book export", pdfRendererReady || Boolean(env.LIBREOFFICE_BIN), "Install the private LibreOffice renderer and CJK fonts before promising downloadable PDFs.", "advisory")
   ];
+  if (enabled(env.VIDU_VIDEO_ENABLED)) advisory.push(gate("vidu-video", "Vidu Q4 Preview video route", viduVideoConfigured(env) && enabled(env.SAFE_VIDEO_GENERATION_ENABLED) && hasSafetyKey, "Add a server-side Vidu key and current 720p per-second cost, then test a real task, safety review and failed-job credit release before offering it to families.", "advisory"));
 
   const failedRequired = required.filter((item) => !item.ready);
   return {

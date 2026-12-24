@@ -80,9 +80,10 @@
         <div class="actions" style="margin-top:14px">
           <button class="secondary" type="button" data-add-scene data-i18n="add-scene">加入这一场</button>
           <button class="primary" type="button" data-make-film data-i18n="make-film">免费做动态短片</button>
-          <button class="secondary" type="button" data-make-ai-film data-i18n="make-ai-film" hidden>用视频点数做 AI 电影</button>
         </div>
+        <label class="field" data-ai-model-row hidden><span data-i18n="ai-model-label">AI 视频模型</span><select data-ai-video-tier><option value="mini" data-i18n="ai-model-seedance">Seedance 2.0 Mini · 每镜头 1 点</option><option value="vidu" data-i18n="ai-model-vidu" disabled hidden>Vidu Q4 Preview · 每镜头 1 点</option></select></label>
         <label class="check" data-ai-consent-row hidden><input type="checkbox" data-ai-artwork-consent /><span data-i18n="ai-artwork-consent">我确认用于 AI 电影的画面是画作或已获授权的非真人素材，不含真人肖像。</span></label>
+        <button class="secondary" type="button" data-make-ai-film data-i18n="make-ai-film" hidden>用视频点数做 AI 电影</button>
       </section>
 
       <section class="card preview-stage" data-film-card hidden>
@@ -105,6 +106,6 @@
     </main>
     <script src="artwork-upload-safety.js?v=20260922-mobile-heic-1"></script>
     <script src="parent-book-safety.js?v=20261110-1"></script>
-    <script src="cocreate-film.js?v=20261110-3"></script>
+    <script src="cocreate-film.js?v=20261224-vidu-film"></script>
   </body>
 </html>

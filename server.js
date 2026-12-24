@@ -16,6 +16,7 @@ const { reviewVideoOutput } = require("./video-output-safety");
 const { inspectParentBookRequest } = require("./parent-book-safety");
 const { createFamilyBookApi } = require("./family-book-api");
 const { createCocreateFilmApi } = require("./cocreate-film-api");
+const { getViduVideoConfig, viduVideoConfigured } = require("./vidu-video");
 const { parseRequestUrl } = require("./request-url");
 const { STORY_STEPS, ageGuidance, normalizeArtworkStoryGuide, normalizeCoachTurn } = require("./artwork-story-guide");
 
@@ -763,6 +764,10 @@ function createVideoProviderConfig(region = "", tier = "mini") {
     if (tier !== "mini") throw Object.assign(new Error("This video model is available to Mainland accounts only."), { statusCode: 400 });
     return { ...getVideoConfig(), provider: "OPENROUTER" };
   }
+  if (tier === "vidu") {
+    if (!viduVideoConfigured()) throw Object.assign(new Error("Vidu video is not configured yet."), { statusCode: 503, code: "VIDU_VIDEO_ROUTE_UNAVAILABLE" });
+    return getViduVideoConfig();
+  }
   if (!["mini", "2.5"].includes(tier)) throw Object.assign(new Error("Choose a supported video model."), { statusCode: 400 });
   const config = getChinaVideoConfig(tier);
   if (process.env.CHINA_ARK_VIDEO_ENABLED !== "true" || (tier === "2.5" && process.env.CHINA_ARK_VIDEO_25_ENABLED !== "true") || !config.apiKey) {
@@ -823,14 +828,15 @@ function buildVideoPrompt(body) {
 
 function normalizeVideoStatus(status) {
   const value = String(status || "pending").toLowerCase();
-  if (value === "succeeded") return "completed";
-  if (value === "running") return "in_progress";
-  if (value === "queued") return "pending";
+  if (["succeeded", "success"].includes(value)) return "completed";
+  if (["running", "processing"].includes(value)) return "in_progress";
+  if (["queued", "created", "queueing"].includes(value)) return "pending";
   if (["completed", "failed", "cancelled", "expired", "in_progress", "pending"].includes(value)) return value;
   return "pending";
 }
 
 function videoProviderHeaders(config) {
+  if (config.provider === "VIDU") return { Authorization: `Token ${config.apiKey}`, "Content-Type": "application/json" };
   if (config.provider === "VOLCENGINE_ARK") {
     return { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" };
   }
@@ -839,6 +845,19 @@ function videoProviderHeaders(config) {
 
 function buildVideoProviderPayload(config, body, sourceImage, requestedDuration) {
   const prompt = buildVideoPrompt(body);
+  if (config.provider === "VIDU") {
+    const images = [sourceImage, ...(body.referenceImageUrls || [])].filter((image, index, all) => all.indexOf(image) === index);
+    return {
+      model: config.model,
+      images,
+      prompt: images.length > 1 ? `图1是当前场景的画作；其余图片只作角色和画风参考。保持图1的主角与画风。\n${prompt}` : prompt,
+      duration: requestedDuration,
+      resolution: config.resolution,
+      audio: false,
+      watermark: config.watermark,
+      ...(images.length > 1 ? { aspect_ratio: config.aspectRatio } : { is_rec: false })
+    };
+  }
   if (config.provider === "VOLCENGINE_ARK") {
     return {
       model: config.model,
@@ -868,7 +887,7 @@ function buildVideoProviderPayload(config, body, sourceImage, requestedDuration)
 }
 
 function videoCostUsd(config, job, upstreamData) {
-  if (config.provider !== "VOLCENGINE_ARK") return costUsdFromUsage(upstreamData.usage);
+  if (!['VOLCENGINE_ARK', 'VIDU'].includes(config.provider)) return costUsdFromUsage(upstreamData.usage);
   if (!(config.costCnyPerSecond > 0) || !(config.cnyPerUsd > 0)) return null;
   return Number(((config.costCnyPerSecond * Number(job.duration || 0)) / config.cnyPerUsd).toFixed(6));
 }
@@ -907,10 +926,15 @@ async function handleGenerateVideo(request, response) {
       body.imageUrl = `data:${scene.mimeType};base64,${scene.buffer.toString("base64")}`;
       body.prompt = `Animate one moment of this co-created story: ${loaded.record.title}. ${scene.text}. Visual style: ${loaded.record.style || "preserve the original artwork"}.`;
       body.duration = 5;
-      body.videoTier = "mini";
+      body.videoTier = body.videoTier === "vidu" ? "vidu" : "mini";
+      body.referenceImageUrls = body.videoTier === "vidu"
+        ? loaded.scenes.filter((item) => item.id !== scene.id).map((item) => `data:${item.mimeType};base64,${item.buffer.toString("base64")}`)
+        : [];
       body.squadId = "";
       body.cardId = "";
       body.projectId = "";
+    } else {
+      body.referenceImageUrls = [];
     }
     const requesterId = handlePlatformApi.creditManager.ownerId(request, response);
     const squadContext = body.squadId && body.cardId
@@ -931,9 +955,20 @@ async function handleGenerateVideo(request, response) {
 
     const sourceImage = resolveLocalImageDataUrl(body.imageUrl);
     await enforceImageSafety(sourceImage);
+    if (config.provider === "VIDU") {
+      let totalBytes = sourceImage.length;
+      body.referenceImageUrls = (body.referenceImageUrls || []).filter((image) => {
+        totalBytes += image.length;
+        return totalBytes < 18_000_000;
+      });
+      for (const image of body.referenceImageUrls) await enforceImageSafety(image);
+    }
     const requestedDuration = Math.max(1, Math.min(60, Number(body.duration || config.duration) || 5));
     if (config.provider === "VOLCENGINE_ARK" && (requestedDuration < 4 || requestedDuration > (config.tier === "2.5" ? 30 : 15))) {
       throw Object.assign(new Error("Choose a supported video duration for this model."), { statusCode: 400 });
+    }
+    if (config.provider === "VIDU" && (requestedDuration < 3 || requestedDuration > 16 || sourceImage.length >= 18_000_000)) {
+      throw Object.assign(new Error("Vidu needs a 3–16 second clip and an image below the request size limit."), { statusCode: 400 });
     }
     const clipUnits = Math.ceil(requestedDuration / 5) * (config.creditsPerFiveSeconds || 1);
     const payload = buildVideoProviderPayload(config, body, sourceImage, requestedDuration);
@@ -946,7 +981,9 @@ async function handleGenerateVideo(request, response) {
       metadata: { model: payload.model, duration: requestedDuration, resolution: body.resolution || config.resolution, squadId: body.squadId || "", cardId: body.cardId || "" },
       payerId
     }).reservation;
-    const submissionUrl = config.provider === "VOLCENGINE_ARK" ? config.videoTaskApiUrl : config.openRouterVideoApiUrl;
+    const submissionUrl = config.provider === "VIDU"
+      ? (payload.images.length > 1 ? config.videoReferenceApiUrl : config.videoTaskApiUrl)
+      : (config.provider === "VOLCENGINE_ARK" ? config.videoTaskApiUrl : config.openRouterVideoApiUrl);
 
     const upstreamResponse = await fetch(submissionUrl, {
       method: "POST",
@@ -954,7 +991,8 @@ async function handleGenerateVideo(request, response) {
       body: JSON.stringify(payload)
     });
     const upstreamData = await upstreamResponse.json().catch(() => ({}));
-    if (!upstreamResponse.ok || !upstreamData.id) {
+    const providerTaskId = config.provider === "VIDU" ? upstreamData.task_id : upstreamData.id;
+    if (!upstreamResponse.ok || !providerTaskId) {
       console.error(`${config.provider} video submission failed`, upstreamResponse.status, upstreamData?.error || "Unknown provider error");
       handlePlatformApi.creditManager.release(creditReservation.id, "video-submission-failed");
       creditReservation = null;
@@ -965,15 +1003,17 @@ async function handleGenerateVideo(request, response) {
     }
 
     const job = {
-      jobId: String(upstreamData.id),
+      jobId: String(providerTaskId),
       provider: config.provider,
       providerRegion,
       model: payload.model,
       videoTier: config.tier || "mini",
       ownerId: creditReservation.userId,
       requesterId,
-      status: normalizeVideoStatus(upstreamData.status),
-      pollingUrl: upstreamData.polling_url || `${submissionUrl}/${encodeURIComponent(upstreamData.id)}`,
+      status: normalizeVideoStatus(upstreamData.state || upstreamData.status),
+      pollingUrl: config.provider === "VIDU"
+        ? `${config.videoTaskStatusBaseUrl}/${encodeURIComponent(providerTaskId)}/creations`
+        : (upstreamData.polling_url || `${submissionUrl}/${encodeURIComponent(providerTaskId)}`),
       projectId: body.projectId || "",
       squadId: body.squadId || "",
       cocreateFilmToken: body.cocreateFilmToken || "",
@@ -1025,12 +1065,14 @@ async function handleAssembleFamilyAiFilm(request, response) {
 
 async function downloadCompletedVideo(request, response, job, config, upstreamData = {}) {
   if (job.localVideoUrl) return job.localVideoUrl;
-  const contentUrl = config.provider === "VOLCENGINE_ARK"
-    ? String(upstreamData?.content?.video_url || upstreamData?.video_url || "")
-    : `${config.openRouterVideoApiUrl}/${encodeURIComponent(job.jobId)}/content?index=0`;
+  const contentUrl = config.provider === "VIDU"
+    ? String((config.watermark ? upstreamData?.creations?.[0]?.watermarked_url : "") || upstreamData?.creations?.[0]?.url || "")
+    : config.provider === "VOLCENGINE_ARK"
+      ? String(upstreamData?.content?.video_url || upstreamData?.video_url || "")
+      : `${config.openRouterVideoApiUrl}/${encodeURIComponent(job.jobId)}/content?index=0`;
   if (!contentUrl) throw new Error("The completed video job did not return a downloadable video URL.");
   const videoResponse = await fetch(contentUrl, {
-    headers: config.provider === "VOLCENGINE_ARK" ? {} : {
+    headers: config.provider !== "OPENROUTER" ? {} : {
       Authorization: `Bearer ${config.openRouterApiKey}`,
       "HTTP-Referer": config.siteUrl,
       "X-Title": config.siteTitle
@@ -1072,6 +1114,10 @@ async function handleGetVideoJob(request, response, jobId) {
     sendJson(response, 404, { error: "Video job not found. Please start it again." });
     return;
   }
+  if (job.status === "completed" && job.localVideoUrl) {
+    sendJson(response, 200, { jobId: job.jobId, status: "completed", videoUrl: job.localVideoUrl, downloadUrl: job.localVideoUrl });
+    return;
+  }
   if (job.status === "failed") {
     handlePlatformApi.creditManager.release(job.creditReservationId, "video-failed");
     sendJson(response, 200, { jobId: job.jobId, status: "failed", error: "The video could not be released. Please start a new scene." });
@@ -1079,20 +1125,20 @@ async function handleGetVideoJob(request, response, jobId) {
   }
 
   try {
-    const config = job.provider === "VOLCENGINE_ARK" ? getChinaVideoConfig(job.videoTier) : getVideoConfig();
+    const config = job.provider === "VIDU" ? getViduVideoConfig() : (job.provider === "VOLCENGINE_ARK" ? getChinaVideoConfig(job.videoTier) : getVideoConfig());
     const upstreamResponse = await fetch(job.pollingUrl, {
       headers: videoProviderHeaders(config)
     });
     const upstreamData = await upstreamResponse.json().catch(() => ({}));
     if (!upstreamResponse.ok) throw new Error(`Video status check failed with status ${upstreamResponse.status}`);
 
-    job.status = normalizeVideoStatus(upstreamData.status);
+    job.status = normalizeVideoStatus(upstreamData.state || upstreamData.status);
     handlePlatformApi.creditManager.saveVideoJob(job);
     if (job.status === "completed") {
       const videoUrl = await downloadCompletedVideo(request, response, job, config, upstreamData);
       const settled = handlePlatformApi.creditManager.settle(job.creditReservationId, {
         costUsd: videoCostUsd(config, job, upstreamData),
-        providerUsage: upstreamData.usage || null
+        providerUsage: upstreamData.usage || (config.provider === "VIDU" ? { credits: upstreamData.credits || null } : null)
       });
       sendJson(response, 200, {
         jobId: job.jobId,

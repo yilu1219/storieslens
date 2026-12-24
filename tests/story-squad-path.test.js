@@ -19,6 +19,7 @@ test("Story Squad guides one shared story through six child-friendly scenes", ()
   assert(html.includes("data-project-tools-toggle") && html.includes("data-opening-poster-copy"), "a loaded squad should lead with one shared poster while keeping character settings available on demand");
   assert(html.includes("data-poster-title-form") && html.includes("data-poster-director") && html.includes("data-poster-prompt") && html.includes("data-poster-reference") && html.includes("data-opening-poster-director") && html.includes("data-anchor-format"), "the owner should name the A4 poster, add a director, prompt and safe reference, and credit its director");
   assert(script.includes("has-loaded-squad") && script.includes("projectToolsOpen") && script.includes("Make our movie poster"), "the project board should enter a simplified poster-first co-creation view");
+  assert(script.includes("data-card-video-tier") && script.includes("videoTier: button.closest"), "a Story Squad scene should pass its selected video model to the shared credit route");
   assert(css.includes("body [hidden]{display:none!important}"), "hidden setup and join forms must never remain visible after a project loads");
   assert.strictEqual((script.match(/enTitle:/g) || []).length, 6, "the guided story path should contain exactly six core beats");
   ["Meet the heroes", "Trouble arrives", "The first try", "A bigger surprise", "The brave choice", "The ending"].forEach((beat) => {

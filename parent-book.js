@@ -141,10 +141,11 @@
       "family-share-revoked": "分享已撤回，原链接和二维码不能再打开。",
       "family-share-failed": "分享暂时未完成，请稍后重试。",
       "ai-movie-title": "根据故事生成 AI 电影",
-      "ai-movie-model": "选择 AI 电影画质",
+      "ai-movie-model": "选择 AI 视频模型",
       "ai-movie-mini": "Seedance 2.0 Mini · 720p",
       "ai-movie-premium": "Seedance 2.5 · 720p",
       "ai-movie-premium-off": "Seedance 2.5 · 720p（尚未接通）",
+      "ai-movie-vidu": "Vidu Q4 Preview · 720p",
       "ai-movie-estimate": "约 30 秒竖屏电影，6 个 5 秒镜头；预计消耗 {credits} 个视频点数（每镜头 {perScene} 点）。成功镜头分别扣点；后续失败时，已完成镜头仍保存在私人素材库。",
       "ai-movie-consent": "我是家长或监护人，同意将选中的作品和故事文字发送给网站配置的 AI 视频服务生成电影。",
       "ai-movie-create": "一键生成 AI 电影",
@@ -394,10 +395,11 @@
       "family-share-revoked": "Sharing revoked. The old link and QR code no longer open.",
       "family-share-failed": "Sharing did not finish. Please try again.",
       "ai-movie-title": "Make an AI movie from this story",
-      "ai-movie-model": "Choose AI movie quality",
+      "ai-movie-model": "Choose an AI video model",
       "ai-movie-mini": "Seedance 2.0 Mini · 720p",
       "ai-movie-premium": "Seedance 2.5 · 720p",
       "ai-movie-premium-off": "Seedance 2.5 · 720p (not connected yet)",
+      "ai-movie-vidu": "Vidu Q4 Preview · 720p",
       "ai-movie-estimate": "About 30 seconds in 9:16, six 5-second scenes; estimated cost: {credits} video credits ({perScene} per scene). Completed scenes use credits separately and remain in your private library if a later scene fails.",
       "ai-movie-consent": "I am a parent or guardian and agree to send the selected artwork and story text to the configured AI video provider.",
       "ai-movie-create": "Create AI movie in one click",
@@ -2695,15 +2697,21 @@
 
   async function refreshAiMovieOptions() {
     const premiumOption = els.aiMovieTier?.querySelector('option[value="2.5"]');
+    const viduOption = els.aiMovieTier?.querySelector('option[value="vidu"]');
     if (!premiumOption) return;
     try {
       const response = await fetch("/api/platform/status");
       const status = await response.json();
       premiumOption.disabled = !response.ok || status.features?.chinaVideo25Route !== true;
+      if (viduOption) {
+        viduOption.disabled = !response.ok || status.features?.viduVideoRoute !== true;
+        viduOption.hidden = viduOption.disabled;
+      }
     } catch (_error) {
       premiumOption.disabled = true;
+      if (viduOption) { viduOption.disabled = true; viduOption.hidden = true; }
     }
-    if (premiumOption.disabled && els.aiMovieTier.value === "2.5") els.aiMovieTier.value = "mini";
+    if ((premiumOption.disabled && els.aiMovieTier.value === "2.5") || (viduOption?.disabled && els.aiMovieTier.value === "vidu")) els.aiMovieTier.value = "mini";
     updateAiMovieEstimate();
   }
 
@@ -2749,7 +2757,7 @@
     els.aiMovieFirstPlayer.removeAttribute("src");
     els.aiMovieResult.hidden = true;
     try {
-      const videoTier = els.aiMovieTier?.value === "2.5" ? "2.5" : "mini";
+      const videoTier = ["2.5", "vidu"].includes(els.aiMovieTier?.value) ? els.aiMovieTier.value : "mini";
       const requiredCredits = videoTier === "2.5" ? 18 : 6;
       const credits = await aiMovieJson("/api/credits");
       if (!credits.betaUnlimitedCreation && Number(credits.usage?.resources?.videoClips?.remaining || 0) < requiredCredits) {

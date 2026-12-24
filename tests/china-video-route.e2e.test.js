@@ -56,6 +56,10 @@ test("a Mainland account uses Ark Seedance and saves the result in private regio
     /unsafe-frame/
   );
   let submittedPayload;
+  let viduPayload;
+  let viduPath;
+  let viduTasks = 0;
+  let viduFailed = false;
   let moderationCalls = 0;
   let submittedTasks = 0;
   let rejectGeneratedFrames = false;
@@ -79,6 +83,25 @@ test("a Mainland account uses Ark Seedance and saves the result in private regio
         response.writeHead(200, { "Content-Type": "application/json" });
         response.end(JSON.stringify({ id: `cgt-cn-test-${++submittedTasks}`, status: "queued" }));
       });
+      return;
+    }
+    if (["/ent/v2/img2video", "/ent/v2/reference2video"].includes(request.url) && request.method === "POST") {
+      const chunks = [];
+      request.on("data", (chunk) => chunks.push(chunk));
+      request.on("end", () => {
+        viduPath = request.url;
+        viduPayload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        assert.equal(request.headers.authorization, "Token test-vidu-key");
+        response.writeHead(200, { "Content-Type": "application/json" });
+        response.end(JSON.stringify({ task_id: `vidu-task-${++viduTasks}`, state: "created" }));
+      });
+      return;
+    }
+    if (/^\/ent\/v2\/tasks\/vidu-task-\d+\/creations$/.test(request.url) && request.method === "GET") {
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(JSON.stringify(viduFailed
+        ? { id: request.url.split("/")[4], state: "failed", err_code: "test-failure", credits: 0 }
+        : { id: request.url.split("/")[4], state: "success", credits: 16, creations: [{ url: `http://127.0.0.1:${provider.address().port}/result.mp4`, watermarked_url: `http://127.0.0.1:${provider.address().port}/result.mp4` }] }));
       return;
     }
     if (/^\/contents\/generations\/tasks\/cgt-cn-test-\d+$/.test(request.url) && request.method === "GET") {
@@ -127,6 +150,11 @@ test("a Mainland account uses Ark Seedance and saves the result in private regio
       CHINA_ARK_VIDEO_25_MODEL: "approved-premium-test-model",
       CHINA_ARK_VIDEO_API_URL: `http://127.0.0.1:${provider.address().port}/contents/generations/tasks`,
       CHINA_ARK_VIDEO_COST_CNY_PER_SECOND: "0.10",
+      VIDU_VIDEO_ENABLED: "true",
+      VIDU_API_KEY: "test-vidu-key",
+      VIDU_VIDEO_MODEL: "viduq4-preview",
+      VIDU_VIDEO_API_BASE_URL: `http://127.0.0.1:${provider.address().port}`,
+      VIDU_VIDEO_COST_CNY_PER_SECOND: "0.50",
       CHINA_CNY_PER_USD: "7.20",
       MEDIA_VOLUME_REGIONS: "cn"
     },
@@ -147,11 +175,12 @@ test("a Mainland account uses Ark Seedance and saves the result in private regio
     const platformStatus = await jsonRequest(baseUrl, "/api/platform/status");
     assert.equal(platformStatus.payload.features.chinaVideoRoute, true);
     assert.equal(platformStatus.payload.features.chinaVideo25Route, true);
+    assert.equal(platformStatus.payload.features.viduVideoRoute, true);
     const adminLogin = await jsonRequest(baseUrl, "/api/admin/session", { method: "POST", body: { accessKey }, origin: true });
     const adminCookie = cookieValue(adminLogin.response);
     const invite = await jsonRequest(baseUrl, "/api/admin/invites", {
       method: "POST", cookie: adminCookie, origin: true,
-      body: { region: "cn", packageId: "movie-30", count: 1, maxRedemptions: 1, expiresInDays: 2, label: "China video test", commercialType: "complimentary", currency: "CNY", unitAmountMinor: 0 }
+      body: { region: "cn", packageId: "movie-60", count: 1, maxRedemptions: 1, expiresInDays: 2, label: "China video test", commercialType: "complimentary", currency: "CNY", unitAmountMinor: 0 }
     });
     assert.equal(invite.response.status, 201);
     const guest = await jsonRequest(baseUrl, "/api/auth/session");
@@ -211,6 +240,58 @@ test("a Mainland account uses Ark Seedance and saves the result in private regio
     assert.equal(premiumCompleted.payload.status, "completed");
     const creditsAfterPremium = await jsonRequest(baseUrl, "/api/credits", { cookie: accountCookie });
     assert.equal(creditsAfterPremium.payload.usage.resources.videoClips.remaining, creditsBeforePremium.payload.usage.resources.videoClips.remaining - 3);
+
+    const creditsBeforeVidu = await jsonRequest(baseUrl, "/api/credits", { cookie: accountCookie });
+    const vidu = await jsonRequest(baseUrl, "/api/generate-video", {
+      method: "POST", cookie: accountCookie,
+      body: { imageUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", prompt: "A paper bird flies.", videoTier: "vidu", duration: 5 }
+    });
+    assert.equal(vidu.response.status, 202);
+    assert.equal(viduPath, "/ent/v2/img2video");
+    assert.equal(viduPayload.model, "viduq4-preview");
+    assert.equal(viduPayload.audio, false);
+    assert.equal(viduPayload.images.length, 1);
+    const viduCompleted = await jsonRequest(baseUrl, vidu.payload.pollUrl, { cookie: accountCookie });
+    assert.equal(viduCompleted.payload.status, "completed");
+    assert.match(viduCompleted.payload.videoUrl, /^\/api\/media\//);
+    const savedVidu = await jsonRequest(baseUrl, vidu.payload.pollUrl, { cookie: accountCookie });
+    assert.equal(savedVidu.payload.videoUrl, viduCompleted.payload.videoUrl);
+    const creditsAfterVidu = await jsonRequest(baseUrl, "/api/credits", { cookie: accountCookie });
+    assert.equal(creditsAfterVidu.payload.usage.resources.videoClips.remaining, creditsBeforeVidu.payload.usage.resources.videoClips.remaining - 1);
+
+    const createdGroup = await jsonRequest(baseUrl, "/api/cocreate-film/groups", { method: "POST", body: { title: "Shared bird", displayName: "Parent" } });
+    assert.equal(createdGroup.response.status, 201);
+    const firstScene = await jsonRequest(baseUrl, `/api/cocreate-film/groups/${createdGroup.payload.group.token}/scenes`, {
+      method: "POST", body: { memberToken: createdGroup.payload.memberToken, text: "A bird appears", imageDataUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", aiProcessingConsent: true }
+    });
+    assert.equal(firstScene.response.status, 201);
+    const secondScene = await jsonRequest(baseUrl, `/api/cocreate-film/groups/${createdGroup.payload.group.token}/scenes`, {
+      method: "POST", body: { memberToken: createdGroup.payload.memberToken, text: "A lantern rises", imageDataUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7l3iMAAAAFElEQVR42mNkYGD4z0AEYBxVSFUAANcABfkcTksAAAAASUVORK5CYII=", aiProcessingConsent: true }
+    });
+    assert.equal(secondScene.response.status, 201);
+    const sharedVidu = await jsonRequest(baseUrl, "/api/generate-video", {
+      method: "POST", cookie: accountCookie,
+      body: { cocreateFilmToken: createdGroup.payload.group.token, cocreateSceneId: firstScene.payload.group.scenes[0].id, memberToken: createdGroup.payload.memberToken, artworkOnlyConsent: true, videoTier: "vidu" }
+    });
+    assert.equal(sharedVidu.response.status, 202);
+    assert.equal(viduPath, "/ent/v2/reference2video");
+    assert.equal(viduPayload.images.length, 2);
+    assert.equal(viduPayload.aspect_ratio, "9:16");
+    const sharedCompleted = await jsonRequest(baseUrl, sharedVidu.payload.pollUrl, { cookie: accountCookie });
+    assert.equal(sharedCompleted.payload.status, "completed");
+
+    const creditsBeforeViduFailure = await jsonRequest(baseUrl, "/api/credits", { cookie: accountCookie });
+    viduFailed = true;
+    const failedVidu = await jsonRequest(baseUrl, "/api/generate-video", {
+      method: "POST", cookie: accountCookie,
+      body: { imageUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", prompt: "A quiet scene.", videoTier: "vidu", duration: 5 }
+    });
+    assert.equal(failedVidu.response.status, 202);
+    const failedViduResult = await jsonRequest(baseUrl, failedVidu.payload.pollUrl, { cookie: accountCookie });
+    assert.equal(failedViduResult.payload.status, "failed");
+    const creditsAfterViduFailure = await jsonRequest(baseUrl, "/api/credits", { cookie: accountCookie });
+    assert.equal(creditsAfterViduFailure.payload.usage.resources.videoClips.remaining, creditsBeforeViduFailure.payload.usage.resources.videoClips.remaining);
+    viduFailed = false;
 
     const creditsBeforeRejection = await jsonRequest(baseUrl, "/api/credits", { cookie: accountCookie });
     rejectGeneratedFrames = true;

@@ -14,6 +14,8 @@
   let posterDetailsDirty = false;
   let mentorState = { guided: false, activeSentence: "", suggestion: "" };
   let projectToolsOpen = false;
+  let squadVideoModels = { seedance: true, vidu: false };
+  let selectedSquadVideoTier = "mini";
   let selectedWuxiaPosterTemplate = "heroes";
   const WUXIA_POSTER_TEMPLATES = {
     heroes: "Original wuxia ensemble poster: arrange the confirmed heroes in a rising diagonal through misty mountain dusk, with strong readable faces, flowing robes, a distant ancient pass, warm amber light and elegant wind movement.",
@@ -739,7 +741,7 @@
         ${card.canEdit && lockedCharacters.length ? `<fieldset class="scene-cast-picker" data-scene-cast-picker><legend>${ui("Who appears in this scene?", "这一幕有谁？")}</legend><small>${ui("Choose only the characters who should appear.", "只勾选这一幕真正出现的人物。")}</small><div>${lockedCharacters.map((member) => `<label><input type="checkbox" data-scene-character value="${escapeHtml(member.id)}" ${(selectedCharacterIds.size ? selectedCharacterIds.has(member.id) : member.isViewer) ? "checked" : ""} /><img src="${escapeHtml(member.castReferenceImageUrl)}" alt="" /><span>${escapeHtml(member.castCharacterName || member.displayName)}</span></label>`).join("")}</div></fieldset>` : ""}
         <div class="card-actions">
           ${card.canEdit ? `<button class="visual-action" type="button" data-generate-card-image="${card.id}">${card.imageUrl ? ui("Regenerate illustration", "重绘插图") : ui("Create my illustration", "生成我的插图")}</button>` : ""}
-          ${card.canEdit && card.imageUrl ? `<button class="visual-action secondary" type="button" data-generate-card-video="${card.id}">${ui("Animate my scene · 1 video credit", "生成 5 秒镜头 · 1 视频点数")}</button>` : ""}
+          ${card.canEdit && card.imageUrl ? `${squadVideoModels.vidu ? `<label>${ui("Video model", "视频模型")} <select data-card-video-tier aria-label="${ui("Video model", "视频模型")}">${squadVideoModels.seedance ? `<option value="mini" ${selectedSquadVideoTier === "mini" ? "selected" : ""}>Seedance 2.0 Mini</option>` : ""}<option value="vidu" ${selectedSquadVideoTier === "vidu" ? "selected" : ""}>Vidu Q4 Preview</option></select></label>` : ""}<button class="visual-action secondary" type="button" data-generate-card-video="${card.id}">${ui("Animate my scene · 1 video credit", "生成 5 秒镜头 · 1 视频点数")}</button>` : ""}
           ${owner && (card.status === "pending" || card.visualStatus === "pending") ? `<button class="approve" type="button" data-approve-card="${card.id}">${ui("Approve & share", "批准并共享")}</button>` : ""}
         </div>
       </article>`;
@@ -754,6 +756,7 @@
       } catch (error) { showNotice(error.message, true); }
     }));
     document.querySelectorAll("[data-generate-card-image]").forEach((button) => button.addEventListener("click", () => generateCardImage(squad, button)));
+    document.querySelectorAll("[data-card-video-tier]").forEach((select) => select.addEventListener("change", () => { selectedSquadVideoTier = select.value; }));
     document.querySelectorAll("[data-generate-card-video]").forEach((button) => button.addEventListener("click", () => generateCardVideo(squad, button)));
   }
 
@@ -934,6 +937,7 @@
           projectId: squad.id,
           prompt: `Animate scene ${beat.index + 1}, “${beat.title},” with gentle cinematic movement. Preserve the child-safe characters and artwork exactly. Scene: ${card.text || squad.title}`,
           imageUrl: card.imageUrl,
+          videoTier: button.closest(".card-actions").querySelector("[data-card-video-tier]")?.value || "mini",
           duration: 5,
           resolution: "720p",
           aspectRatio: "9:16"
@@ -1419,6 +1423,14 @@
     if (!session.authenticated) {
       $("[data-auth-gate]").hidden = false;
       return;
+    }
+    const videoStatus = await platform.api("/api/platform/status").catch(() => ({}));
+    if (session.user.primaryRegion === "cn") {
+      squadVideoModels = {
+        seedance: videoStatus.features?.chinaVideoRoute === true,
+        vidu: videoStatus.features?.viduVideoRoute === true
+      };
+      if (!squadVideoModels.seedance && squadVideoModels.vidu) selectedSquadVideoTier = "vidu";
     }
     if (await resumeSquadSetup()) return;
     $("[data-setup]").hidden = false;

@@ -9,6 +9,7 @@ const { createRequestRateLimiter } = require("./request-rate-limit");
 const { createGrowthReport, REPORT_VERSION } = require("./book-recommendations");
 const { STRIPE_OFFERS, createCheckoutSession, priceIdForOffer, verifyWebhookSignature } = require("./stripe-payments");
 const { createFamilyBookStore } = require("./family-book-store");
+const { viduVideoConfigured } = require("./vidu-video");
 const { recordVerifiedFamilyStripeEvent } = require("./family-book-stripe-events");
 const {
   ensureCreditCollections,
@@ -3138,6 +3139,10 @@ function createPlatformApi({ root, sendJson, readJsonBody, enforceTextSafety, en
             && process.env.CHINA_ARK_VIDEO_25_ENABLED === "true"
             && process.env.SAFE_VIDEO_GENERATION_ENABLED === "true"
             && Boolean(process.env.CHINA_ARK_API_KEY)
+            && Boolean(process.env.OPENAI_MODERATION_API_KEY || process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY)
+            && Boolean(resolveFfmpegBinary()),
+          viduVideoRoute: viduVideoConfigured()
+            && process.env.SAFE_VIDEO_GENERATION_ENABLED === "true"
             && Boolean(process.env.OPENAI_MODERATION_API_KEY || process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY)
             && Boolean(resolveFfmpegBinary()),
           safetyReview: Boolean(process.env.OPENAI_MODERATION_API_KEY || process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY)

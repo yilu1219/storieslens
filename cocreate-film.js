@@ -28,6 +28,9 @@
       "add-scene": "加入这一场",
       "make-film": "免费做动态短片",
       "make-ai-film": "用视频点数做 AI 电影",
+      "ai-model-label": "AI 视频模型",
+      "ai-model-seedance": "Seedance 2.0 Mini · 每镜头 1 点",
+      "ai-model-vidu": "Vidu Q4 Preview · 每镜头 1 点",
       "ai-artwork-consent": "我确认用于 AI 电影的画面是画作或已获授权的非真人素材，不含真人肖像。",
       "ai-need-artwork": "请先确认画面不含真人肖像；真人素材需要另外的授权流程。",
       "ai-need-scenes": "AI 电影需要 1–6 个场景，每场都要有画作或图片。请先完成共创场景。",
@@ -97,6 +100,9 @@
       "add-scene": "Add this scene",
       "make-film": "Make a free motion film",
       "make-ai-film": "Make an AI film with video credits",
+      "ai-model-label": "AI video model",
+      "ai-model-seedance": "Seedance 2.0 Mini · 1 credit per clip",
+      "ai-model-vidu": "Vidu Q4 Preview · 1 credit per clip",
       "ai-artwork-consent": "I confirm the AI film uses artwork or licensed non-person images, with no real person's likeness.",
       "ai-need-artwork": "Please confirm the images contain no real person's likeness. Real-person references need a separate permission process.",
       "ai-need-scenes": "An AI film needs 1–6 scenes, each with a drawing or image. Finish the shared scenes first.",
@@ -173,6 +179,8 @@
     addScene: document.querySelector("[data-add-scene]"),
     makeFilm: document.querySelector("[data-make-film]"),
     makeAiFilm: document.querySelector("[data-make-ai-film]"),
+    aiModelRow: document.querySelector("[data-ai-model-row]"),
+    aiVideoTier: document.querySelector("[data-ai-video-tier]"),
     aiConsentRow: document.querySelector("[data-ai-consent-row]"),
     aiArtworkConsent: document.querySelector("[data-ai-artwork-consent]"),
     filmMode: document.querySelector("[data-film-mode]"),
@@ -307,6 +315,14 @@
     const canMakeAiFilm = Boolean(state.videoStatus?.creditVideoAvailable && group.you?.isCreator);
     els.makeAiFilm.hidden = !canMakeAiFilm;
     els.aiConsentRow.hidden = !canMakeAiFilm;
+    els.aiModelRow.hidden = !canMakeAiFilm;
+    const mini = els.aiVideoTier.querySelector('option[value="mini"]');
+    const vidu = els.aiVideoTier.querySelector('option[value="vidu"]');
+    mini.disabled = !state.videoStatus?.seedanceVideoAvailable;
+    mini.hidden = mini.disabled;
+    vidu.disabled = !state.videoStatus?.viduVideoAvailable;
+    vidu.hidden = vidu.disabled;
+    if (els.aiVideoTier.selectedOptions[0]?.disabled) els.aiVideoTier.value = mini.disabled ? "vidu" : "mini";
     const url = new URL(state.sharePath || `/cocreate-film?t=${group.token}`, location.origin).href;
     els.shareUrl.textContent = url;
     els.shareCode.textContent = group.code;
@@ -526,15 +542,15 @@
     return `${MEMBER_KEY}:ai-progress:${state.group.token}`;
   }
 
-  function readAiProgress(accountId) {
+  function readAiProgress(accountId, videoTier) {
     try {
       const saved = JSON.parse(localStorage.getItem(aiProgressKey()) || "{}");
-      return saved.accountId === accountId && Array.isArray(saved.clips) ? saved.clips : [];
+      return saved.accountId === accountId && (saved.videoTier || "mini") === videoTier && Array.isArray(saved.clips) ? saved.clips : [];
     } catch (_error) { return []; }
   }
 
-  function saveAiProgress(accountId, clips) {
-    try { localStorage.setItem(aiProgressKey(), JSON.stringify({ accountId, clips })); } catch (_error) {}
+  function saveAiProgress(accountId, videoTier, clips) {
+    try { localStorage.setItem(aiProgressKey(), JSON.stringify({ accountId, videoTier, clips })); } catch (_error) {}
   }
 
   async function makeAiFilm() {
@@ -550,8 +566,9 @@
       return;
     }
     if (session.user?.primaryRegion !== "cn") return setStatus(t("ai-need-region"), true);
+    const videoTier = els.aiVideoTier.value === "vidu" ? "vidu" : "mini";
     const credits = await apiJson("/api/credits");
-    let clips = readAiProgress(session.user.id).filter((clip) => scenes.some((scene) => scene.id === clip.sceneId));
+    let clips = readAiProgress(session.user.id, videoTier).filter((clip) => scenes.some((scene) => scene.id === clip.sceneId));
     const needed = scenes.filter((scene) => !clips.some((clip) => clip.sceneId === scene.id && clip.videoUrl)).length;
     if (!credits.betaUnlimitedCreation && Number(credits.usage?.resources?.videoClips?.remaining || 0) < needed) return setStatus(t("ai-need-credit"), true);
     if (!window.confirm(t("ai-confirm", { count: needed }))) return;
@@ -566,11 +583,11 @@
           const started = await apiJson("/api/generate-video", {
             method: "POST",
             headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
-            body: JSON.stringify({ cocreateFilmToken: group.token, cocreateSceneId: scene.id, memberToken: state.memberToken, artworkOnlyConsent: true })
+            body: JSON.stringify({ cocreateFilmToken: group.token, cocreateSceneId: scene.id, memberToken: state.memberToken, artworkOnlyConsent: true, videoTier })
           });
           clip = { sceneId: scene.id, jobId: started.jobId };
           clips = [...clips.filter((item) => item.sceneId !== scene.id), clip];
-          saveAiProgress(session.user.id, clips);
+          saveAiProgress(session.user.id, videoTier, clips);
         }
         let completed = false;
         for (let attempt = 0; attempt < 80; attempt += 1) {
@@ -579,7 +596,7 @@
           if (["failed", "cancelled", "expired"].includes(job.status)) throw new Error(job.error || t("failed"));
           if (job.videoUrl) {
             clip.videoUrl = job.videoUrl;
-            saveAiProgress(session.user.id, clips);
+            saveAiProgress(session.user.id, videoTier, clips);
             completed = true;
             break;
           }

@@ -85,6 +85,10 @@ test("AI video status stays unconfigured without keys and never invents a Seedan
   assert.equal(missingSafety.aiVideoConfigured, false);
   const unconnected = cocreateAiVideoStatus({ SAFE_VIDEO_GENERATION_ENABLED: "true", CHINA_ARK_VIDEO_ENABLED: "true", CHINA_ARK_API_KEY: "test-key" });
   assert.equal(unconnected.aiVideoConfigured, false, "credentials alone do not attach an AI clip generator");
+  const viduOnly = cocreateAiVideoStatus({ SAFE_VIDEO_GENERATION_ENABLED: "true", OPENROUTER_API_KEY: "review-key", VIDU_VIDEO_ENABLED: "true", VIDU_API_KEY: "vidu-key", VIDU_VIDEO_COST_CNY_PER_SECOND: "0.5" });
+  assert.equal(viduOnly.creditVideoAvailable, true);
+  assert.equal(viduOnly.viduVideoAvailable, true);
+  assert.equal(viduOnly.seedanceVideoAvailable, false);
 });
 
 test("a host can create a private film group and another person can join by token or short code", () => {
@@ -179,10 +183,11 @@ test("render API completes without video keys and keeps unpaid state honest", { 
 });
 
 test("AI group render accepts only completed clips for the creator's account and current scene", { skip: !resolveBinary() }, async () => {
-  const previous = Object.fromEntries(["SAFE_VIDEO_GENERATION_ENABLED", "CHINA_ARK_VIDEO_ENABLED", "CHINA_ARK_API_KEY"].map((name) => [name, process.env[name]]));
+  const previous = Object.fromEntries(["SAFE_VIDEO_GENERATION_ENABLED", "CHINA_ARK_VIDEO_ENABLED", "CHINA_ARK_API_KEY", "OPENROUTER_API_KEY"].map((name) => [name, process.env[name]]));
   process.env.SAFE_VIDEO_GENERATION_ENABLED = "true";
   process.env.CHINA_ARK_VIDEO_ENABLED = "true";
   process.env.CHINA_ARK_API_KEY = "test-key";
+  process.env.OPENROUTER_API_KEY = "test-moderation-key";
   try {
     const { store } = tempStore();
     const created = store.createGroup({ title: "Shared artwork", displayName: "Parent" });
