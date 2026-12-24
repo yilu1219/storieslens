@@ -74,13 +74,15 @@
         <div class="upload-row">
           <label class="upload-btn"><input type="file" accept="image/*,.heic,.heif,image/heic,image/heif" data-scene-image /><span data-i18n="photo">可选：添加一张照片</span></label>
         </div>
-        <p class="notice" data-i18n="safety-notice">请不要上传身份证、学生证，或带有电话、地址、邮箱、二维码的画面。如果照片里有其他人的脸，请确认你是成年人，并且已经得到使用许可。</p>
-        <label class="check"><input type="checkbox" data-photo-consent /><span data-i18n="photo-consent">如使用照片：我是成年人，并已获得使用这些照片的许可，不会在未同意时上传他人的脸。</span></label>
+        <p class="notice" data-i18n="safety-notice">请上传画作或非真人素材，不要上传真人肖像、证件、联系方式或二维码。</p>
+        <label class="check"><input type="checkbox" data-photo-consent /><span data-i18n="photo-consent">我已取得创作者及其监护人许可：这张画可用于本私密小组；若发起人选择 AI 电影，也可由国内视频服务处理。不上传真人肖像。</span></label>
         <p class="notice" data-image-name></p>
         <div class="actions" style="margin-top:14px">
           <button class="secondary" type="button" data-add-scene data-i18n="add-scene">加入这一场</button>
-          <button class="primary" type="button" data-make-film data-i18n="make-film">一键做成电影</button>
+          <button class="primary" type="button" data-make-film data-i18n="make-film">免费做动态短片</button>
+          <button class="secondary" type="button" data-make-ai-film data-i18n="make-ai-film" hidden>用视频点数做 AI 电影</button>
         </div>
+        <label class="check" data-ai-consent-row hidden><input type="checkbox" data-ai-artwork-consent /><span data-i18n="ai-artwork-consent">我确认用于 AI 电影的画面是画作或已获授权的非真人素材，不含真人肖像。</span></label>
       </section>
 
       <section class="card preview-stage" data-film-card hidden>

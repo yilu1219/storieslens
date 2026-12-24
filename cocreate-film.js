@@ -8,7 +8,7 @@
       "brand-sub": "共创电影",
       kicker: "CO-CREATE A FILM · 共创电影",
       title: "邀请同伴一起加场景，一键做成短片",
-      lede: "创建一个私密小组，把链接或短码发给另一部手机上的朋友。每人可以写下场景、选配照片，再一键做成可播放的电影。不需要走羽大师写作辅导。预览和这部短片今天免费。",
+      lede: "创建私密小组，邀请同伴写场景、加入画作。完成后可做免费动态短片，或由成人用视频点数生成 AI 电影。",
       "create-kicker": "创建私密共创小组",
       "title-label": "电影标题",
       "style-label": "风格（选填）",
@@ -23,13 +23,24 @@
       "add-kicker": "添加一个场景",
       "scene-label": "动作或对白",
       photo: "可选：添加一张照片",
-      "safety-notice": "请不要上传身份证、学生证，或带有电话、地址、邮箱、二维码的画面。如果照片里有其他人的脸，请确认你是成年人，并且已经得到使用许可。",
-      "photo-consent": "如使用照片：我是成年人，并已获得使用这些照片的许可，不会在未同意时上传他人的脸。",
+      "safety-notice": "请上传画作或非真人素材，不要上传真人肖像、证件、联系方式或二维码。",
+      "photo-consent": "我已取得创作者及其监护人许可：这张画可用于本私密小组；若发起人选择 AI 电影，也可由国内视频服务处理。不上传真人肖像。",
       "add-scene": "加入这一场",
-      "make-film": "一键做成电影",
+      "make-film": "免费做动态短片",
+      "make-ai-film": "用视频点数做 AI 电影",
+      "ai-artwork-consent": "我确认用于 AI 电影的画面是画作或已获授权的非真人素材，不含真人肖像。",
+      "ai-need-artwork": "请先确认画面不含真人肖像；真人素材需要另外的授权流程。",
+      "ai-need-scenes": "AI 电影需要 1–6 个场景，每场都要有画作或图片。请先完成共创场景。",
+      "ai-need-contributor-consent": "部分场景未取得 AI 处理许可。请邀请贡献者在新小组中重新提交并确认许可。",
+      "ai-need-region": "请登录中国大陆成人账号使用国内 AI 视频。",
+      "ai-need-credit": "视频点数不足。请先在账号中补充点数。",
+      "ai-confirm": "将为 {count} 个场景生成 AI 镜头，预计使用 {count} 个视频点数。请确认所有成员已完成场景。继续吗？",
+      "ai-progress": "正在生成第 {current}/{count} 个 AI 镜头…",
+      "ai-assembling": "镜头已完成，正在合成共创电影…",
+      "ai-ready": "AI 电影已完成，可以在本页播放并分享私密链接。",
       "film-kicker": "成片预览",
       "download-film": "保存或分享这部短片",
-      "pay-note": "预览和这部短片今天免费。付费电影包还没有接到这条线上。成功页本身不会被当成已付款，这里也没有给孩子使用的付款表单。",
+      "pay-note": "动态短片免费。AI 电影按生成的镜头使用视频点数；每个 5 秒镜头需 1 点。只有登录的成人发起人可以启动。",
       "trust-private": "默认私密 · 不公开列表",
       "trust-free": "创建、加入和预览免费",
       "title-placeholder": "例如：我们的夜晚冒险",
@@ -66,7 +77,7 @@
       "brand-sub": "Co-create a film",
       kicker: "CO-CREATE A FILM",
       title: "Invite someone to add scenes, then make a short film in one tap",
-      lede: "Create a private group and send a link or short code to another phone. Each person can write a scene, optionally add a photo, then make a playable film in one tap. This does not go through Yu mentoring. Preview and this film are free today.",
+      lede: "Create a private group. Invite others to write scenes and add artwork. Make a free motion film, or let an adult use video credits to create an AI film.",
       "create-kicker": "Create a private group",
       "title-label": "Film title",
       "style-label": "Style (optional)",
@@ -81,13 +92,24 @@
       "add-kicker": "Add a scene",
       "scene-label": "Action or dialogue",
       photo: "Optional: add a photo",
-      "safety-notice": "Do not upload identity documents, student IDs, or images with a phone number, address, email, or QR code. If a photo shows another person's face, confirm you are an adult and have permission to use it.",
-      "photo-consent": "If I add a photo: I am an adult, I have permission to use it, and I will not upload other people's faces without consent.",
+      "safety-notice": "Upload artwork or non-person images. Do not upload real-person likenesses, IDs, contact details, or QR codes.",
+      "photo-consent": "I have the creator's and guardian's permission to use this artwork in the private group and, if chosen, for AI film processing by the Mainland video provider. No real-person likenesses.",
       "add-scene": "Add this scene",
-      "make-film": "Make the film",
+      "make-film": "Make a free motion film",
+      "make-ai-film": "Make an AI film with video credits",
+      "ai-artwork-consent": "I confirm the AI film uses artwork or licensed non-person images, with no real person's likeness.",
+      "ai-need-artwork": "Please confirm the images contain no real person's likeness. Real-person references need a separate permission process.",
+      "ai-need-scenes": "An AI film needs 1–6 scenes, each with a drawing or image. Finish the shared scenes first.",
+      "ai-need-contributor-consent": "Some scenes lack permission for AI processing. Ask their contributors to resubmit them with consent in a new group.",
+      "ai-need-region": "Sign in with an adult-owned Mainland account to use Mainland AI video.",
+      "ai-need-credit": "Not enough video credits. Add credits to your account first.",
+      "ai-confirm": "Generate AI clips for {count} scenes? Estimated cost: {count} video credits. Confirm all contributors have finished their scenes before continuing.",
+      "ai-progress": "Generating AI clip {current}/{count}…",
+      "ai-assembling": "Clips are ready. Assembling the co-created film…",
+      "ai-ready": "The AI film is ready. Play it here or share the private link.",
       "film-kicker": "Film preview",
       "download-film": "Save or share this film",
-      "pay-note": "Preview and this film are free today. Paid movie packs are not connected on this path. A success page is not proof of payment, and there is no child-facing payment form here.",
+      "pay-note": "The motion film is free. An AI film uses one video credit per five-second clip. Only the signed-in adult creator can start it.",
       "trust-private": "Private by default · not listed",
       "trust-free": "Create, join, and preview are free",
       "title-placeholder": "For example: Our Night Adventure",
@@ -150,6 +172,9 @@
     imageName: document.querySelector("[data-image-name]"),
     addScene: document.querySelector("[data-add-scene]"),
     makeFilm: document.querySelector("[data-make-film]"),
+    makeAiFilm: document.querySelector("[data-make-ai-film]"),
+    aiConsentRow: document.querySelector("[data-ai-consent-row]"),
+    aiArtworkConsent: document.querySelector("[data-ai-artwork-consent]"),
     filmMode: document.querySelector("[data-film-mode]"),
     filmVideo: document.querySelector("[data-film-video]"),
     filmHelp: document.querySelector("[data-film-help]"),
@@ -279,6 +304,9 @@
     els.groupCard.hidden = false;
     els.groupTitle.textContent = group.title;
     els.groupMeta.textContent = [group.style, t("group-meta", { count: group.memberCount, scenes: group.scenes.length })].filter(Boolean).join(" · ");
+    const canMakeAiFilm = Boolean(state.videoStatus?.creditVideoAvailable && group.you?.isCreator);
+    els.makeAiFilm.hidden = !canMakeAiFilm;
+    els.aiConsentRow.hidden = !canMakeAiFilm;
     const url = new URL(state.sharePath || `/cocreate-film?t=${group.token}`, location.origin).href;
     els.shareUrl.textContent = url;
     els.shareCode.textContent = group.code;
@@ -286,15 +314,34 @@
     group.scenes.forEach((scene, index) => {
       const item = document.createElement("li");
       item.className = "scene-item";
-      const media = scene.imageDataUrl
-        ? `<img src="${scene.imageDataUrl}" alt="">`
-        : `<img alt="" style="object-fit:contain;color:#f4efe6;display:flex">`;
-      item.innerHTML = `${scene.imageDataUrl ? media : `<div class="film-frame" style="width:96px;height:54px;aspect-ratio:auto;display:grid;place-items:center;color:#f4efe6;font-size:11px">${t("no-photo")}</div>`}
-        <p>${scene.text || ""}<br><small>${scene.displayName || ""} · ${index + 1}</small></p>
-        <div class="order-buttons">
-          <button type="button" class="secondary" data-move="up" data-id="${scene.id}">${t("up")}</button>
-          <button type="button" class="secondary" data-move="down" data-id="${scene.id}">${t("down")}</button>
-        </div>`;
+      let media;
+      if (scene.imageDataUrl) {
+        media = document.createElement("img");
+        media.src = scene.imageDataUrl;
+        media.alt = "";
+      } else {
+        media = document.createElement("div");
+        media.className = "film-frame";
+        media.style.cssText = "width:96px;height:54px;aspect-ratio:auto;display:grid;place-items:center;color:#f4efe6;font-size:11px";
+        media.textContent = t("no-photo");
+      }
+      const description = document.createElement("p");
+      description.append(document.createTextNode(scene.text || ""), document.createElement("br"));
+      const byline = document.createElement("small");
+      byline.textContent = `${scene.displayName || ""} · ${index + 1}`;
+      description.append(byline);
+      const controls = document.createElement("div");
+      controls.className = "order-buttons";
+      for (const direction of ["up", "down"]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "secondary";
+        button.dataset.move = direction;
+        button.dataset.id = scene.id;
+        button.textContent = t(direction);
+        controls.append(button);
+      }
+      item.append(media, description, controls);
       els.sceneList.append(item);
     });
     els.sceneList.querySelectorAll("[data-move]").forEach((button) => {
@@ -323,6 +370,7 @@
       state.videoStatus = { aiVideoConfigured: false, noticeZh: "", noticeEn: "" };
     }
     els.videoNote.textContent = state.locale === "zh" ? state.videoStatus.noticeZh : state.videoStatus.noticeEn;
+    renderGroup();
   }
 
   async function loadGroup() {
@@ -419,7 +467,8 @@
         memberToken: state.memberToken,
         text,
         imageDataUrl: state.pendingImage,
-        filename: state.pendingFileName
+        filename: state.pendingFileName,
+        aiProcessingConsent: Boolean(state.pendingImage && els.photoConsent.checked)
       })
     });
     const result = await response.json().catch(() => ({}));
@@ -429,6 +478,7 @@
     state.pendingFileName = "";
     els.sceneText.value = "";
     els.sceneImage.value = "";
+    els.photoConsent.checked = false;
     els.imageName.textContent = "";
     renderGroup();
     setStatus(t("scene-added"));
@@ -465,6 +515,93 @@
     setStatus(t("film-ready"));
   }
 
+  async function apiJson(path, options) {
+    const response = await fetch(path, options);
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw Object.assign(new Error(result.error || t("failed")), { status: response.status });
+    return result;
+  }
+
+  function aiProgressKey() {
+    return `${MEMBER_KEY}:ai-progress:${state.group.token}`;
+  }
+
+  function readAiProgress(accountId) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(aiProgressKey()) || "{}");
+      return saved.accountId === accountId && Array.isArray(saved.clips) ? saved.clips : [];
+    } catch (_error) { return []; }
+  }
+
+  function saveAiProgress(accountId, clips) {
+    try { localStorage.setItem(aiProgressKey(), JSON.stringify({ accountId, clips })); } catch (_error) {}
+  }
+
+  async function makeAiFilm() {
+    const group = state.group;
+    if (!group?.you?.isCreator || !state.memberToken) return setStatus(t("need-member"), true);
+    const scenes = group.scenes || [];
+    if (scenes.length < 1 || scenes.length > 6 || scenes.some((scene) => !scene.hasImage)) return setStatus(t("ai-need-scenes"), true);
+    if (scenes.some((scene) => !scene.aiProcessingConsent)) return setStatus(t("ai-need-contributor-consent"), true);
+    if (!els.aiArtworkConsent.checked) return setStatus(t("ai-need-artwork"), true);
+    const session = await apiJson("/api/auth/session");
+    if (!session.authenticated) {
+      location.href = `/login.html?returnTo=${encodeURIComponent(location.pathname + location.search)}`;
+      return;
+    }
+    if (session.user?.primaryRegion !== "cn") return setStatus(t("ai-need-region"), true);
+    const credits = await apiJson("/api/credits");
+    let clips = readAiProgress(session.user.id).filter((clip) => scenes.some((scene) => scene.id === clip.sceneId));
+    const needed = scenes.filter((scene) => !clips.some((clip) => clip.sceneId === scene.id && clip.videoUrl)).length;
+    if (!credits.betaUnlimitedCreation && Number(credits.usage?.resources?.videoClips?.remaining || 0) < needed) return setStatus(t("ai-need-credit"), true);
+    if (!window.confirm(t("ai-confirm", { count: needed }))) return;
+    els.makeAiFilm.disabled = true;
+    try {
+      for (let index = 0; index < scenes.length; index += 1) {
+        const scene = scenes[index];
+        let clip = clips.find((item) => item.sceneId === scene.id);
+        if (clip?.videoUrl) continue;
+        setStatus(t("ai-progress", { current: index + 1, count: scenes.length }));
+        if (!clip?.jobId) {
+          const started = await apiJson("/api/generate-video", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+            body: JSON.stringify({ cocreateFilmToken: group.token, cocreateSceneId: scene.id, memberToken: state.memberToken, artworkOnlyConsent: true })
+          });
+          clip = { sceneId: scene.id, jobId: started.jobId };
+          clips = [...clips.filter((item) => item.sceneId !== scene.id), clip];
+          saveAiProgress(session.user.id, clips);
+        }
+        let completed = false;
+        for (let attempt = 0; attempt < 80; attempt += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+          const job = await apiJson(`/api/video-jobs/${encodeURIComponent(clip.jobId)}`);
+          if (["failed", "cancelled", "expired"].includes(job.status)) throw new Error(job.error || t("failed"));
+          if (job.videoUrl) {
+            clip.videoUrl = job.videoUrl;
+            saveAiProgress(session.user.id, clips);
+            completed = true;
+            break;
+          }
+        }
+        if (!completed) throw new Error(t("failed"));
+      }
+      setStatus(t("ai-assembling"));
+      const ordered = scenes.map((scene) => clips.find((clip) => clip.sceneId === scene.id));
+      const result = await apiJson(`/api/cocreate-film/groups/${encodeURIComponent(group.token)}/render-ai`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ memberToken: state.memberToken, clips: ordered })
+      });
+      showFilm(result.film);
+      setStatus(t("ai-ready"));
+    } catch (error) {
+      setStatus(error.status === 402 ? t("ai-need-credit") : error.message || t("failed"), true);
+    } finally {
+      els.makeAiFilm.disabled = false;
+    }
+  }
+
   function downloadFilm() {
     if (!state.filmUrl) return;
     if (isWeChat()) {
@@ -484,6 +621,7 @@
   els.join.addEventListener("click", () => void joinGroup().catch(() => setStatus(t("failed"), true)));
   els.addScene.addEventListener("click", () => void addScene().catch(() => setStatus(t("failed"), true)));
   els.makeFilm.addEventListener("click", () => void makeFilm().catch(() => setStatus(t("failed"), true)));
+  els.makeAiFilm.addEventListener("click", () => void makeAiFilm().catch((error) => setStatus(error.message || t("failed"), true)));
   els.copyShare.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(els.shareUrl.textContent);

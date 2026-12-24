@@ -3,7 +3,7 @@ const { renderCocreateFilm } = require("./cocreate-film-render");
 const { cocreateAiVideoStatus } = require("./cocreate-film-status");
 const { inspectParentBookRequest } = require("./parent-book-safety");
 
-function createCocreateFilmApi({ store, sendJson, sendBinary, readJsonBody, consumeRateLimit, publicBaseUrl, generateClip } = {}) {
+function createCocreateFilmApi({ store, sendJson, sendBinary, readJsonBody, consumeRateLimit, publicBaseUrl, creditManager } = {}) {
   const films = store || createCocreateFilmStore();
 
   function noIndex(response) {
@@ -27,7 +27,7 @@ function createCocreateFilmApi({ store, sendJson, sendBinary, readJsonBody, cons
 
   async function handle(request, response, requestUrl) {
     const pathName = requestUrl.pathname;
-    const status = cocreateAiVideoStatus(process.env, generateClip);
+    const status = cocreateAiVideoStatus(process.env);
 
     if (pathName === "/api/cocreate-film/status" && request.method === "GET") {
       sendJson(response, 200, status);
@@ -52,7 +52,7 @@ function createCocreateFilmApi({ store, sendJson, sendBinary, readJsonBody, cons
       return true;
     }
 
-    const groupMatch = pathName.match(/^\/api\/cocreate-film\/groups\/([a-f0-9]+)(?:\/(join|scenes|render|film)(?:\/([a-zA-Z0-9-]+)(?:\/(move))?)?)?$/i);
+    const groupMatch = pathName.match(/^\/api\/cocreate-film\/groups\/([a-f0-9]+)(?:\/(join|scenes|render|render-ai|film)(?:\/([a-zA-Z0-9-]+)(?:\/(move))?)?)?$/i);
     const codeMatch = pathName.match(/^\/api\/cocreate-film\/codes\/([A-Z0-9]{6,12})$/i);
 
     if (codeMatch && request.method === "GET") {
@@ -151,9 +151,6 @@ function createCocreateFilmApi({ store, sendJson, sendBinary, readJsonBody, cons
           sendJson(response, 400, { error: "Add at least one scene first.", reasonCode: "scenes_required" });
           return true;
         }
-        const member = loaded.record.members && body.memberToken
-          ? loaded.record.members.length
-          : 0;
         if (body.memberToken) {
           const preview = films.getGroupByToken(token, { memberToken: body.memberToken });
           if (!preview?.you) {
@@ -161,11 +158,9 @@ function createCocreateFilmApi({ store, sendJson, sendBinary, readJsonBody, cons
             return true;
           }
         }
-        void member;
         const result = await renderCocreateFilm({
           title: loaded.record.title,
-          scenes: loaded.scenes,
-          generateClip: status.aiVideoConfigured ? generateClip : undefined
+          scenes: loaded.scenes
         });
         films.saveFilm(token, {
           buffer: result.buffer,
@@ -191,6 +186,68 @@ function createCocreateFilmApi({ store, sendJson, sendBinary, readJsonBody, cons
         });
       } catch (error) {
         sendJson(response, error.statusCode || 400, { error: error.message || "render_failed", reasonCode: error.reasonCode || error.message, paid: false });
+      }
+      return true;
+    }
+
+    if (action === "render-ai" && request.method === "POST") {
+      if (consumeRateLimit && !consumeRateLimit(request, response, { bucket: "cocreate-film-render-ai", limit: 4, windowMs: 60 * 60 * 1000 })) return true;
+      try {
+        if (!status.creditVideoAvailable || !creditManager) {
+          sendJson(response, 503, { error: "Mainland AI video is not available yet." });
+          return true;
+        }
+        const body = await readJsonBody(request, 10_000);
+        const loaded = films.loadScenesForRender(token);
+        if (!loaded) {
+          sendJson(response, 404, { error: "This private film group was not found or has expired." });
+          return true;
+        }
+        const member = films.getGroupByToken(token, { memberToken: body.memberToken })?.you;
+        if (!member?.isCreator) {
+          sendJson(response, 403, { error: "Only the adult group creator can publish its AI film." });
+          return true;
+        }
+        if (loaded.scenes.length < 1 || loaded.scenes.length > 6 || loaded.scenes.some((scene) => !scene.buffer || !scene.aiProcessingConsent)) {
+          sendJson(response, 400, { error: "AI film needs one to six illustrated scenes with contributor permission for AI processing." });
+          return true;
+        }
+        const account = creditManager.requireAccount(request, response);
+        if (creditManager.accountRegion(request, response) !== "cn") {
+          sendJson(response, 403, { error: "This AI film route is for Mainland accounts." });
+          return true;
+        }
+        const clips = body.clips;
+        if (!Array.isArray(clips) || clips.length !== loaded.scenes.length || clips.some((clip, index) => clip?.sceneId !== loaded.scenes[index].id)) {
+          sendJson(response, 400, { error: "Completed clips must match every scene in the current order." });
+          return true;
+        }
+        const scenes = [];
+        for (let index = 0; index < clips.length; index += 1) {
+          const job = creditManager.videoJob(clips[index].jobId);
+          if (!job || job.ownerId !== account.id || job.status !== "completed" || job.localVideoUrl !== clips[index].videoUrl || job.cocreateFilmToken !== token || job.cocreateSceneId !== clips[index].sceneId) {
+            sendJson(response, 403, { error: "A clip was not completed for this scene by this account." });
+            return true;
+          }
+          const clipBuffer = await creditManager.loadOwnedGeneratedVideo(request, response, clips[index].videoUrl);
+          if (!clipBuffer) {
+            sendJson(response, 403, { error: "A completed clip is unavailable or belongs to another account." });
+            return true;
+          }
+          scenes.push({ ...loaded.scenes[index], clipBuffer });
+        }
+        const result = await renderCocreateFilm({ title: loaded.record.title, scenes, secondsPerScene: 5 });
+        if (result.usedAiClips !== scenes.length) throw new Error("The AI film was not fully assembled.");
+        films.saveFilm(token, { buffer: result.buffer, mode: result.mode, duration: result.duration, filename: result.filename });
+        sendJson(response, 200, {
+          film: {
+            ready: true, mode: result.mode, labelZh: result.labelZh, labelEn: result.labelEn,
+            usedAiClips: result.usedAiClips, duration: result.duration,
+            url: `/api/cocreate-film/groups/${token}/film`
+          }
+        });
+      } catch (error) {
+        sendJson(response, error.statusCode || 500, { error: error.message || "ai_render_failed" });
       }
       return true;
     }

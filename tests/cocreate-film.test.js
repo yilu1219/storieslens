@@ -39,11 +39,12 @@ function mockResponse() {
   };
 }
 
-function createTestApi(store, { generateClip } = {}) {
+function createTestApi(store, { generateClip, creditManager } = {}) {
   let lastBody = null;
   const api = createCocreateFilmApi({
     store,
     generateClip,
+    creditManager,
     sendJson(response, status, body) {
       response.statusCode = status;
       response.body = body;
@@ -175,6 +176,40 @@ test("render API completes without video keys and keeps unpaid state honest", { 
   assert.equal(film.response.contentType, "video/mp4");
   assert.equal(film.response.buffer.subarray(4, 8).toString("ascii"), "ftyp");
   assert.equal(film.response.headers["X-Robots-Tag"] || film.response.headers["x-robots-tag"], "noindex, nofollow, noarchive");
+});
+
+test("AI group render accepts only completed clips for the creator's account and current scene", { skip: !resolveBinary() }, async () => {
+  const previous = Object.fromEntries(["SAFE_VIDEO_GENERATION_ENABLED", "CHINA_ARK_VIDEO_ENABLED", "CHINA_ARK_API_KEY"].map((name) => [name, process.env[name]]));
+  process.env.SAFE_VIDEO_GENERATION_ENABLED = "true";
+  process.env.CHINA_ARK_VIDEO_ENABLED = "true";
+  process.env.CHINA_ARK_API_KEY = "test-key";
+  try {
+    const { store } = tempStore();
+    const created = store.createGroup({ title: "Shared artwork", displayName: "Parent" });
+    const group = store.addScene(created.group.token, { memberToken: created.memberToken, text: "A lantern rises.", imageDataUrl: pngDataUrl, aiProcessingConsent: true });
+    const clip = await renderCocreateFilm({ scenes: [{ text: "Test", imageDataUrl: pngDataUrl }] });
+    const videoUrl = "/api/media/11111111-1111-4111-8111-111111111111";
+    const job = { ownerId: "adult-1", status: "completed", localVideoUrl: videoUrl, cocreateFilmToken: group.token, cocreateSceneId: group.scenes[0].id };
+    const api = createTestApi(store, { creditManager: {
+      requireAccount: () => ({ id: "adult-1" }),
+      accountRegion: () => "cn",
+      videoJob: () => job,
+      loadOwnedGeneratedVideo: async () => clip.buffer
+    } });
+    const path = `/api/cocreate-film/groups/${group.token}/render-ai`;
+    const request = { memberToken: created.memberToken, clips: [{ sceneId: group.scenes[0].id, jobId: "test-job", videoUrl }] };
+    const denied = await api.call("POST", path, { ...request, clips: [{ ...request.clips[0], sceneId: "wrong" }] });
+    assert.equal(denied.response.statusCode, 400);
+    const allowed = await api.call("POST", path, request);
+    assert.equal(allowed.response.statusCode, 200);
+    assert.equal(allowed.response.body.film.mode, "ai_clips");
+    assert.equal(store.loadFilm(group.token).film.mode, "ai_clips");
+  } finally {
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
 });
 
 test("co-create film routes and homepage CTA are wired", () => {

@@ -889,6 +889,29 @@ async function handleGenerateVideo(request, response) {
   let creditReservation = null;
   try {
     const body = await readJsonBody(request);
+    if (body.cocreateFilmToken) {
+      handlePlatformApi.creditManager.requireAccount(request, response);
+      if (handlePlatformApi.creditManager.accountRegion(request, response) !== "cn") {
+        throw Object.assign(new Error("This AI film route is for Mainland accounts."), { statusCode: 403 });
+      }
+      const group = cocreateFilmApi.store.getGroupByToken(body.cocreateFilmToken, { memberToken: body.memberToken });
+      const loaded = cocreateFilmApi.store.loadScenesForRender(body.cocreateFilmToken);
+      if (!group?.you?.isCreator || !loaded || group.token !== body.cocreateFilmToken) {
+        throw Object.assign(new Error("Only the adult group creator can generate its AI scenes."), { statusCode: 403 });
+      }
+      if (body.artworkOnlyConsent !== true || loaded.scenes.length < 1 || loaded.scenes.length > 6 || loaded.scenes.some((scene) => !scene.buffer || !scene.aiProcessingConsent)) {
+        throw Object.assign(new Error("Confirm artwork-only use and provide one to six illustrated scenes with contributor permission for AI processing."), { statusCode: 400 });
+      }
+      const scene = loaded.scenes.find((item) => item.id === body.cocreateSceneId);
+      if (!scene) throw Object.assign(new Error("This scene is no longer in the group."), { statusCode: 404 });
+      body.imageUrl = `data:${scene.mimeType};base64,${scene.buffer.toString("base64")}`;
+      body.prompt = `Animate one moment of this co-created story: ${loaded.record.title}. ${scene.text}. Visual style: ${loaded.record.style || "preserve the original artwork"}.`;
+      body.duration = 5;
+      body.videoTier = "mini";
+      body.squadId = "";
+      body.cardId = "";
+      body.projectId = "";
+    }
     const requesterId = handlePlatformApi.creditManager.ownerId(request, response);
     const squadContext = body.squadId && body.cardId
       ? handlePlatformApi.creditManager.squadGenerationContext(request, response, { squadId: body.squadId, cardId: body.cardId })
@@ -953,6 +976,8 @@ async function handleGenerateVideo(request, response) {
       pollingUrl: upstreamData.polling_url || `${submissionUrl}/${encodeURIComponent(upstreamData.id)}`,
       projectId: body.projectId || "",
       squadId: body.squadId || "",
+      cocreateFilmToken: body.cocreateFilmToken || "",
+      cocreateSceneId: body.cocreateSceneId || "",
       duration: payload.duration,
       creditReservationId: creditReservation.id,
       clipUnits,
@@ -2003,7 +2028,8 @@ const cocreateFilmApi = createCocreateFilmApi({
   sendBinary,
   readJsonBody,
   consumeRateLimit: (request, response, options) => handlePlatformApi.consumeRateLimit(request, response, options),
-  publicBaseUrl: process.env.PUBLIC_BASE_URL
+  publicBaseUrl: process.env.PUBLIC_BASE_URL,
+  creditManager: handlePlatformApi.creditManager
 });
 
 function textProviderForRequest(request, response, requestedModel = "") {

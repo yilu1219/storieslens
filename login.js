@@ -7,7 +7,7 @@
   const requestedReturn = pageParams.get("returnTo") || pageParams.get("return") || "";
   const normalizedReturn = requestedReturn.replace(/^\/+/, "");
   const referralCode = (pageParams.get("ref") || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 100);
-  const returnAfterLogin = /^(?:(?:squad-board|my-stories|app|chinese-studio|checkout|payment-success|teacher-dashboard|classroom-archive)\.html|solo-story)(?:[?#].*)?$/.test(normalizedReturn) ? normalizedReturn : (teacherContext ? "teacher-dashboard.html" : "my-stories.html");
+  const returnAfterLogin = /^(?:(?:squad-board|my-stories|app|chinese-studio|checkout|payment-success|teacher-dashboard|classroom-archive)\.html|solo-story|cocreate-film)(?:[?#].*)?$/.test(normalizedReturn) ? normalizedReturn : (teacherContext ? "teacher-dashboard.html" : "my-stories.html");
   const $ = (selector) => document.querySelector(selector);
   const startForm = $("[data-email-start]");
   const verifyForm = $("[data-email-verify]");

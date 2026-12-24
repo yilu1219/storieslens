@@ -152,13 +152,16 @@ async function renderTitleCard({ binary, root, outputPath, seconds, assPath }) {
   ], root);
 }
 
-async function normalizeClip({ binary, root, inputPath, outputPath }) {
+async function normalizeClip({ binary, root, inputPath, outputPath, assPath }) {
+  const filters = [`scale=${FILM_WIDTH}:${FILM_HEIGHT}:force_original_aspect_ratio=decrease`, `pad=${FILM_WIDTH}:${FILM_HEIGHT}:(ow-iw)/2:(oh-ih)/2:color=0x1a1814`, "setsar=1", "fps=30", "format=yuv420p"];
+  const caption = captionFilter(assPath);
+  if (caption) filters.push(caption);
   await run(binary, [
     "-y",
     "-i", inputPath,
     "-f", "lavfi",
     "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
-    "-vf", `scale=${FILM_WIDTH}:${FILM_HEIGHT}:force_original_aspect_ratio=decrease,pad=${FILM_WIDTH}:${FILM_HEIGHT}:(ow-iw)/2:(oh-ih)/2:color=0x1a1814,setsar=1,fps=30,format=yuv420p`,
+    "-vf", filters.join(","),
     "-map", "0:v:0",
     "-map", "1:a:0",
     "-c:v", "libx264",
@@ -259,7 +262,9 @@ async function renderCocreateFilm({ scenes = [], secondsPerScene = DEFAULT_SECON
       if (clipBuffer && Buffer.isBuffer(clipBuffer) && clipBuffer.length > 1024) {
         const sourcePath = path.join(root, `clip-${String(index + 1).padStart(2, "0")}.mp4`);
         fs.writeFileSync(sourcePath, clipBuffer, { mode: 0o600 });
-        await normalizeClip({ binary, root, inputPath: sourcePath, outputPath });
+        const caption = [scene.text, scene.displayName].filter(Boolean).join("  ·  ");
+        const assPath = writeAssCaption(root, index, caption, seconds);
+        await normalizeClip({ binary, root, inputPath: sourcePath, outputPath, assPath });
         usedAiClips += 1;
       } else {
         const image = scene.buffer

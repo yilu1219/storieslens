@@ -105,6 +105,8 @@ function createCocreateFilmStore({ root } = {}) {
         ? {
             ready: true,
             mode: record.film.mode,
+            labelZh: record.film.mode === "ai_clips" ? "全部场景由 AI 视频镜头拼接而成。" : "照片与文字组成的动态短片，并非 AI 生成镜头。",
+            labelEn: record.film.mode === "ai_clips" ? "All scene clips were AI generated and assembled." : "Motion film from photos and text, without AI generated clips.",
             createdAt: record.film.createdAt,
             duration: record.film.duration || 0,
             url: `/api/cocreate-film/groups/${record.token}/film`
@@ -120,6 +122,7 @@ function createCocreateFilmStore({ root } = {}) {
       text: scene.text,
       displayName: scene.displayName || "",
       hasImage: Boolean(scene.imageFile),
+      aiProcessingConsent: scene.aiProcessingConsent === true,
       createdAt: scene.createdAt
     };
     if (includeImages && scene.imageFile) {
@@ -217,7 +220,7 @@ function createCocreateFilmStore({ root } = {}) {
     return { group: publicGroup(record, { memberToken }), memberToken };
   }
 
-  function addScene(token, { memberToken, text, imageDataUrl, filename } = {}) {
+  function addScene(token, { memberToken, text, imageDataUrl, filename, aiProcessingConsent } = {}) {
     const record = loadGroupRecord(token);
     if (!record) return null;
     const member = requireMember(record, memberToken);
@@ -245,6 +248,7 @@ function createCocreateFilmStore({ root } = {}) {
       text: sceneText,
       imageFile,
       mimeType,
+      aiProcessingConsent: Boolean(imageFile && aiProcessingConsent === true),
       order: record.scenes.length + 1,
       createdAt: new Date().toISOString()
     };
@@ -284,7 +288,7 @@ function createCocreateFilmStore({ root } = {}) {
           mimeType = scene.mimeType || "image/jpeg";
         }
       }
-      return { id: scene.id, text: scene.text, displayName: scene.displayName, buffer, mimeType };
+      return { id: scene.id, text: scene.text, displayName: scene.displayName, buffer, mimeType, aiProcessingConsent: scene.aiProcessingConsent === true };
     });
     return { record, scenes };
   }
